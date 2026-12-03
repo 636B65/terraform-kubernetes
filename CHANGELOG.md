@@ -6,7 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-03
+
 ### Changed
+- Default `ansible_role_version` is `v3.9.2`: kube-prometheus-stack 94.4.1,
+  Argo CD chart 10.20.4.
 - CI: sigstore/cosign-installer 4.1.4, github/codeql-action/upload-sarif 4.39.5,
   ansible-core 2.21.7 on Python 3.12 (2.22.1 needs Python 3.13). The lock file
   `.github/requirements/ansible.txt` is generated with
