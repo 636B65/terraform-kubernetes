@@ -34,6 +34,16 @@ the VMs. To keep a cluster there, stay on the version you have, or rebuild it
 deliberately: back up what you need (`etcd_backup_command`, your workloads),
 apply, and run the playbook on the new VMs.
 
+## 0.12.1 → 0.12.2
+
+- No change to resources, the rendered cloud-init or the inventory.
+- With `run_ansible = true`, the new default `ansible_role_version` (v3.9.0)
+  runs the playbook again on `apply` and updates Argo CD and, if enabled,
+  Traefik (chart 43, Traefik Proxy v3.8) and kube-prometheus-stack (chart 94)
+  to their new pinned charts. With Traefik's Gateway API provider, move
+  `TCPRoute` objects to `gateway.networking.k8s.io/v1` first.
+- Offline: build the kit again, so the bundle has the new versions.
+
 ## 0.12.0 → 0.12.1
 
 - No change to resources, the rendered cloud-init or the inventory.

@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-03
+
+### Changed
+- Default `ansible_role_version` is `v3.9.0`: Traefik chart 43.0.0 (Traefik
+  Proxy v3.8; the role now also upgrades the chart's CRDs), kube-prometheus-stack
+  94.2.2, Argo CD chart 10.20.2 and velero-plugin-for-aws v1.14.5.
+- Provider bpg/proxmox 0.123.0 -> 0.123.1.
+- CI: github/codeql-action/upload-sarif 4.39.4, moto 5.2.6 for the E2E tests.
+  Dependabot skips ossf/scorecard-action 2.6.0, whose published image is
+  missing from ghcr.io; the Scorecard workflow stays on v2.5.0.
+
 ## [0.12.1] - 2026-11-24
 
 ### Changed
