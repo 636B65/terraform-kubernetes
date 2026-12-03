@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-03
+
+### Changed
+- Default `ansible_role_version` is `v3.9.1`: Kubernetes 1.36.5 -> 1.36.7.
+
 ## [0.12.2] - 2026-12-03
 
 ### Changed

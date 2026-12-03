@@ -34,6 +34,14 @@ the VMs. To keep a cluster there, stay on the version you have, or rebuild it
 deliberately: back up what you need (`etcd_backup_command`, your workloads),
 apply, and run the playbook on the new VMs.
 
+## 0.12.2 → 0.12.3
+
+- No change to resources, the rendered cloud-init or the inventory.
+- New clusters get Kubernetes 1.36.7. An existing cluster keeps its version
+  until you run the role's rolling upgrade (`upgrade.yml`) with
+  `ansible_role_version = "v3.9.1"`.
+- Offline: build the kit again, so the bundle has the new packages and images.
+
 ## 0.12.1 → 0.12.2
 
 - No change to resources, the rendered cloud-init or the inventory.
