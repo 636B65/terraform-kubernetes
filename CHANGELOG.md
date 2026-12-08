@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- HashiCorp's CI breach (HCSEC-2026-64, 2026-12-05), in which release-signing
+  credentials may have been stolen: CI installs the exact Terraform CLI 1.17.3
+  (released 2026-12-02) instead of the latest one, so the offline kit built in
+  CI bundles that version too. Dependabot proposes no `hashicorp/*` updates
+  (the `hashicorp/local` and `hashicorp/http` providers and the
+  `hashicorp/setup-terraform` action) until HashiCorp confirms the rotation.
+  The committed `.terraform.lock.hcl` files already pin every provider by hash
+  to a version locked before the breach; do not run `terraform init -upgrade`
+  until then.
+
 ## [0.12.5] - 2026-12-08
 
 ### Changed

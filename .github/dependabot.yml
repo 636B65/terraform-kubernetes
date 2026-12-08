@@ -12,6 +12,10 @@ updates:
       # until a fixed release, which Dependabot will still propose.
       - dependency-name: ossf/scorecard-action
         versions: ["2.6.0"]
+      # HashiCorp's CI breach (HCSEC-2026-64, 2026-12-05): stay on the pinned
+      # pre-breach release until HashiCorp confirms its signing credentials are
+      # rotated, then remove this entry.
+      - dependency-name: hashicorp/*
 
   - package-ecosystem: terraform
     directories:
@@ -26,6 +30,11 @@ updates:
       interval: weekly
     commit-message:
       prefix: deps
+    ignore:
+      # HashiCorp's CI breach (HCSEC-2026-64, 2026-12-05): keep hashicorp/local
+      # and hashicorp/http at the versions locked before it until HashiCorp
+      # confirms its signing credentials are rotated, then remove this entry.
+      - dependency-name: hashicorp/*
     groups:
       terraform-providers:
         patterns:

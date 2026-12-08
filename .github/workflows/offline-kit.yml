@@ -17,6 +17,13 @@ on:
       - scripts/offline-kit/**
       - .github/workflows/offline-kit.yml
 
+env:
+  # Exact Terraform CLI version (setup-terraform installs the latest one
+  # otherwise). 1.17.3 was published on 2026-12-02, before HashiCorp's CI
+  # breach (HCSEC-2026-64, 2026-12-05); raise it only to a release made after
+  # HashiCorp confirms that its signing credentials are rotated.
+  TERRAFORM_VERSION: "1.17.3"
+
 permissions:
   contents: read
 
@@ -29,6 +36,7 @@ jobs:
 
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
           terraform_wrapper: false
 
       - name: Build the kit
