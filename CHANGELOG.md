@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.5] - 2026-12-08
+
+### Changed
+- Default `ansible_role_version` is `v3.9.3`: Traefik chart 43.1.0 (with its
+  CRD update), kube-prometheus-stack 94.5.0 and Helm v3.22.2.
+- CI: filelock 4.3.0 in the pre-commit requirements.
+
 ## [0.12.4] - 2026-12-03
 
 ### Changed
