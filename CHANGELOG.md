@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   The committed `.terraform.lock.hcl` files already pin every provider by hash
   to a version locked before the breach; do not run `terraform init -upgrade`
   until then.
+- The provider lock workflow no longer runs `terraform init -upgrade`: it kept
+  every provider at the newest version its constraint allowed, on every branch
+  that changed a `versions.tf`. Providers now stay at their locked versions and
+  only get the missing checksums.
 
 ## [0.12.5] - 2026-12-08
 

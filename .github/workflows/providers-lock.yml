@@ -5,6 +5,9 @@ name: Update provider lock files
 # It runs on its own when a branch other than main changes a versions.tf, and
 # can be started by hand. Dependabot updates the lock files of its own pull
 # requests. (Commits pushed with GITHUB_TOKEN do not start other workflows.)
+# terraform init runs without -upgrade: providers stay at their locked
+# versions and only get the missing checksums; a provider moves only when its
+# versions.tf constraint no longer allows the locked version.
 
 on:
   push:
@@ -40,7 +43,7 @@ jobs:
         run: |
           for dir in proxmox vcenter esxi workstation libvirt virtualbox; do
             echo "== $dir"
-            (cd "$dir" && terraform init -backend=false -input=false -upgrade >/dev/null && terraform providers lock \
+            (cd "$dir" && terraform init -backend=false -input=false >/dev/null && terraform providers lock \
               -platform=linux_amd64 -platform=linux_arm64 \
               -platform=darwin_amd64 -platform=darwin_arm64 \
               -platform=windows_amd64)
