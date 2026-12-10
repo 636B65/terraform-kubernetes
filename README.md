@@ -48,11 +48,14 @@ default tool: the documentation, the offline kit and the end-to-end tests use
 it. Terraform (1.17) works the same way: replace `tofu` with `terraform` in
 the commands. CI validates and tests every platform and module with both.
 
-The committed `.terraform.lock.hcl` files hold the provider checksums for
-both registries (`registry.opentofu.org` for OpenTofu, `registry.terraform.io`
-for Terraform), so either tool installs the pinned provider versions. An
-existing deployment created with Terraform can switch to OpenTofu on the same
-state, see [UPGRADING.md](UPGRADING.md#012x--0130).
+Every provider is pinned to an exact version in `versions.tf`, so both tools
+install the same versions. The committed `.terraform.lock.hcl` files hold the
+OpenTofu checksums (`registry.opentofu.org`). Terraform adds its own
+(`registry.terraform.io`) entries on `terraform init` and drops the OpenTofu
+ones, in your working copy only: do not commit that change, and restore the
+file (`git checkout -- .terraform.lock.hcl`) before you pull. An existing
+deployment created with Terraform can switch to OpenTofu on the same state,
+see [UPGRADING.md](UPGRADING.md#012x--0130).
 
 ## Common variables
 
@@ -685,15 +688,13 @@ pre-commit run --all-files
 tests/workstation/run.sh
 ```
 
-Provider versions are pinned by the committed `.terraform.lock.hcl` in every
-platform directory (with checksums for Linux, macOS and Windows, for both
-OpenTofu and Terraform). Dependabot
+Provider versions are pinned exactly in `versions.tf`, and the committed
+`.terraform.lock.hcl` in every platform directory holds their OpenTofu
+checksums for Linux, macOS and Windows. Dependabot
 proposes provider and GitHub Actions updates; after changing a version
 constraint by hand, run the *Update provider lock files* workflow
-(`.github/workflows/providers-lock.yml`) on your branch. It locks with both
-OpenTofu and Terraform and merges the results. If a Dependabot provider update
-loses the `registry.opentofu.org` entries (the OpenTofu `init` in CI fails
-with `-lockfile=readonly`), run the workflow on the Dependabot branch.
+(`.github/workflows/providers-lock.yml`) on your branch. It locks with
+OpenTofu and checks that Terraform initializes with the same versions.
 
 ## Versioning and releases
 

@@ -17,7 +17,7 @@ updates:
       # rotated, then remove this entry.
       - dependency-name: hashicorp/*
 
-  - package-ecosystem: terraform
+  - package-ecosystem: opentofu
     directories:
       - /proxmox
       - /vcenter
@@ -36,7 +36,7 @@ updates:
       # confirms its signing credentials are rotated, then remove this entry.
       - dependency-name: hashicorp/*
     groups:
-      terraform-providers:
+      providers:
         patterns:
           - "*"
 

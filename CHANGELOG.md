@@ -13,12 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the output and variable descriptions, the offline kit and the end-to-end
   tests use it. Terraform still works and CI still validates and tests every
   platform and module with both, and runs the Workstation test with both.
-- The `.terraform.lock.hcl` files hold the checksums of both registries
-  (`registry.opentofu.org` and `registry.terraform.io`), so OpenTofu installs
-  the same pinned provider versions as Terraform instead of the newest ones its
-  constraints allow. The provider lock workflow locks with both tools, merges
-  the results (`.github/scripts/merge-lock.py`) and checks that OpenTofu
-  accepts them with `-lockfile=readonly` and that Terraform keeps its versions.
+- `versions.tf` pins every provider to an exact version (the ones locked
+  before: bpg/proxmox 0.125.1, vmware/vsphere 2.18.0, josenk/esxi 1.10.3,
+  dmacvicar/libvirt 0.9.9, hashicorp/local 2.9.1, hashicorp/http 3.6.3), so
+  OpenTofu and Terraform install the same versions; before, OpenTofu took the
+  newest ones the constraints allowed. The `.terraform.lock.hcl` files hold the
+  OpenTofu (`registry.opentofu.org`) checksums. The provider lock workflow
+  locks with OpenTofu, checks them with `tofu init -lockfile=readonly` and
+  checks that Terraform initializes with the same versions. Dependabot uses
+  its `opentofu` ecosystem for provider updates.
 - Offline kit: `scripts/prepare-offline.sh` bundles OpenTofu from its GitHub
   release (checked against `tofu_<version>_SHA256SUMS`; `TOFU_VERSION`, default
   the local `tofu`) and builds the providers mirror and the bundle variables

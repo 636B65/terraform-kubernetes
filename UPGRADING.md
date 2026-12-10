@@ -40,11 +40,14 @@ apply, and run the playbook on the new VMs.
 - No change to resources, the rendered cloud-init or the inventory. The
   default `ansible_role_version` stays v3.9.3.
 - OpenTofu (`tofu`, 1.13) is the default tool of the documentation, the
-  offline kit and the tests. Terraform keeps working: the lock files hold the
-  checksums for both. With Terraform, `terraform init` removes the
-  `registry.opentofu.org` entries from `.terraform.lock.hcl` in your working
-  copy; do not commit that, and restore the file
-  (`git checkout -- .terraform.lock.hcl`) before you pull a new version.
+  offline kit and the tests. Terraform keeps working: `versions.tf` pins every
+  provider to the exact version locked before (bpg/proxmox 0.125.1,
+  vmware/vsphere 2.18.0, josenk/esxi 1.10.3, dmacvicar/libvirt 0.9.9,
+  hashicorp/local 2.9.1, hashicorp/http 3.6.3), so both tools install the
+  same ones. The lock files hold the OpenTofu checksums; `terraform init`
+  replaces them with Terraform's in your working copy. Do not commit that,
+  and restore the file (`git checkout -- .terraform.lock.hcl`) before you
+  pull a new version.
 - **Moving a deployment from Terraform to OpenTofu** works on the same state
   (tested by the `upgrade` end-to-end scenario: the previous release deployed
   with Terraform 1.17, this one applied with OpenTofu 1.13):

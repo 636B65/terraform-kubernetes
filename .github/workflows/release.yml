@@ -47,9 +47,9 @@ jobs:
       - name: fmt
         run: ${{ matrix.tool }} fmt -check -recursive -diff
 
-      # The lock files hold the entries of both registries
-      # (providers-lock.yml). OpenTofu must not need to change them; Terraform
-      # drops the registry.opentofu.org entries (in the runner only).
+      # The lock files hold the OpenTofu checksums (providers-lock.yml), which
+      # tofu must accept unchanged. Terraform adds its own registry's entries
+      # (in the runner only) for the exact versions pinned in versions.tf.
       - name: init
         working-directory: ${{ matrix.dir }}
         run: ${{ matrix.tool }} init ${{ matrix.tool == 'tofu' && '-lockfile=readonly' || '' }} -backend=false -input=false
