@@ -72,7 +72,8 @@ jobs:
           for dir in proxmox vcenter esxi workstation libvirt virtualbox; do
             for tool in terraform tofu; do
               echo "== $dir ($tool)"
-              (cd "$dir" && rm -rf .terraform && "$tool" init -lockfile=readonly -backend=false -input=false -no-color | tail -n 1)
+              (cd "$dir" && rm -rf .terraform && "$tool" init -lockfile=readonly -backend=false -input=false -no-color >"$RUNNER_TEMP/init.log" 2>&1) \
+                || { cat "$RUNNER_TEMP/init.log"; exit 1; }
             done
             rm -rf "$dir/.terraform"
           done
