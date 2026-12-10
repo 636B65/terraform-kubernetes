@@ -123,7 +123,9 @@ jobs:
               git config --global --add safe.directory "*"
               cp -r /repo /tmp/repo
               for platform in workstation proxmox; do
-                (cd /tmp/repo/$platform && "$TOOL" init -lockfile=readonly -backend=false -input=false -no-color | tail -n 2)
+                # OpenTofu must accept the lock file as it is (see providers-lock.yml).
+                lock_flag=; [[ "$TOOL" != tofu ]] || lock_flag=-lockfile=readonly
+                (cd /tmp/repo/$platform && "$TOOL" init $lock_flag -backend=false -input=false -no-color)
               done
               version="$(sed -n "/variable \"ansible_role_version\"/,/^}/s/.*default *= *\"\(.*\)\"/\1/p" /tmp/repo/proxmox/variables.tf)"
               printf "roles:\n  - name: ansible-role-kubernetes\n    src: /kit/ansible-role-kubernetes\n    scm: git\n    version: %s\n" "$version" > /tmp/requirements.yml

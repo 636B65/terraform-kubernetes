@@ -10,8 +10,11 @@ name: E2E (libvirt)
 #   offline  weekly: the VMs have no route out; the kit is built with
 #            scripts/prepare-offline.sh -f terraform.tfvars and the cluster is
 #            installed from its bundle
-#   upgrade  weekly: the previous release is deployed, then this commit is
-#            applied on top; no VM may be replaced
+#   upgrade  weekly: the previous release is deployed with Terraform, then
+#            this commit is applied on top with OpenTofu (the migration in
+#            UPGRADING.md); no VM may be replaced
+#
+# The other scenarios run with OpenTofu (tofu), the default tool.
 #
 # By hand: choose a scenario, or "all".
 
@@ -45,6 +48,7 @@ env:
   # breach (HCSEC-2026-64, 2026-12-05); raise it only to a release made after
   # HashiCorp confirms that its signing credentials are rotated.
   TERRAFORM_VERSION: "1.17.3"
+  TOFU_VERSION_SPEC: "~1.13.0" # newest published 1.13 patch
   IMAGE_BASE: https://cloud-images.ubuntu.com/releases/26.04/release
   IMAGE_NAME: ubuntu-26.04-server-cloudimg-amd64.img
 
@@ -111,10 +115,23 @@ jobs:
             echo "$SHA256  $HOME/e2e-image/$IMAGE_NAME" | sha256sum -c
           fi
 
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ env.TOFU_VERSION_SPEC }}
+          tofu_wrapper: false
+
+      # The upgrade scenario deploys the previous release with Terraform.
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        if: matrix.scenario == 'upgrade'
         with:
           terraform_version: ${{ env.TERRAFORM_VERSION }}
           terraform_wrapper: false
+
+      - name: Choose the tool
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+        run: |
+          if [[ "$SCENARIO" == upgrade ]]; then echo "TOOL=terraform"; else echo "TOOL=tofu"; fi >> "$GITHUB_ENV"
 
       # The libvirt provider is downloaded from its GitHub release, which can be
       # unavailable for hours (504 Gateway Timeout); keep it between runs.
@@ -161,12 +178,12 @@ jobs:
           bash "$scripts/scenario.sh" tfvars "$SCENARIO"
           bash "$scripts/scenario.sh" prepare "$SCENARIO"
 
-      - name: terraform init
+      - name: init
         working-directory: libvirt
         run: |
           # The registry and github.com (provider checksums) sometimes answer 5xx.
           for try in 1 2 3 4; do
-            terraform init -input=false && break
+            "$TOOL" init -input=false && break
             [[ $try -lt 4 ]] || exit 1
             sleep $((try * 20))
           done
@@ -179,10 +196,11 @@ jobs:
           path: ~/.terraform.d/plugin-cache
           key: ${{ steps.providers.outputs.cache-primary-key }}
 
-      - name: terraform apply (VMs + Kubernetes)
+      - name: apply (VMs + Kubernetes)
         working-directory: libvirt
-        run: terraform apply -auto-approve -input=false
+        run: '"$TOOL" apply -auto-approve -input=false'
 
+      # From Terraform to OpenTofu on the same state, as in UPGRADING.md.
       - name: Upgrade to this commit
         if: matrix.scenario == 'upgrade'
         working-directory: libvirt
@@ -191,28 +209,30 @@ jobs:
         run: |
           KUBECONFIG="$(terraform output -raw kubeconfig)" bash "$RUNNER_TEMP/e2e/scenario.sh" check nodes
           git checkout -q "$HEAD_SHA"
+          echo "TOOL=tofu" >> "$GITHUB_ENV"
+          export TOOL=tofu
           for try in 1 2 3 4; do
-            terraform init -input=false -upgrade && break
+            tofu init -input=false -upgrade && break
             [[ $try -lt 4 ]] || exit 1
             sleep $((try * 20))
           done
-          terraform plan -input=false -out=upgrade.plan
+          tofu plan -input=false -out=upgrade.plan
           bash ../tests/e2e/scenario.sh no-replaced-vms
-          terraform apply -input=false upgrade.plan
+          tofu apply -input=false upgrade.plan
 
       - name: Check the cluster
         working-directory: libvirt
         env:
           SCENARIO: ${{ matrix.scenario }}
         run: |
-          export KUBECONFIG="$(terraform output -raw kubeconfig)"
+          export KUBECONFIG="$("$TOOL" output -raw kubeconfig)"
           bash ../tests/e2e/scenario.sh check "$SCENARIO"
 
       - name: Collect diagnostics
         if: failure()
         run: bash tests/e2e/diagnostics.sh kube-cp01=192.168.123.11 kube-wl01=192.168.123.21
 
-      - name: terraform destroy
+      - name: destroy
         if: always()
         working-directory: libvirt
-        run: terraform destroy -auto-approve -input=false -no-color 2>&1 | tail -n 5 || true
+        run: '"${TOOL:-tofu}" destroy -auto-approve -input=false -no-color 2>&1 | tail -n 5 || true'

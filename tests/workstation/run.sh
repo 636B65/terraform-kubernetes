@@ -3,8 +3,11 @@
 # fake vmrun, vmware-vdiskmanager and ovftool, so the template creation from
 # the OVA, the VM clone and .vmx edits, and destroy are tested without
 # VMware Workstation. The fakes record their calls in calls.log.
-# Usage: tests/workstation/run.sh   (needs terraform; run from anywhere)
+# Usage: tests/workstation/run.sh   (needs tofu or terraform; run from anywhere)
+# TOOL=terraform uses Terraform when both are installed.
 set -euo pipefail
+
+tool="${TOOL:-$(command -v tofu >/dev/null && echo tofu || echo terraform)}"
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 work="$(mktemp -d)"
@@ -69,8 +72,8 @@ fail() { echo "FAIL: $*" >&2; cat "$log" >&2; exit 1; }
 vmx_has() { grep -qF "$2" "$1" || fail "$1 lacks: $2"; }
 
 echo "== apply"
-terraform init -input=false -no-color >/dev/null
-terraform apply -auto-approve -input=false -no-color >/dev/null
+"$tool" init -input=false -no-color >/dev/null
+"$tool" apply -auto-approve -input=false -no-color >/dev/null
 
 echo "== template"
 vmx_has "$template" 'ethernet0.connectionType = "custom"'
@@ -93,15 +96,15 @@ vmx_has "$work/vms/ws-wl01/ws-wl01.vmx" 'ethernet1.vnet = "vmnet2"'
 if grep -q '^ethernet1' "$work/vms/ws-cp01/ws-cp01.vmx"; then fail "ws-cp01 has no secondary_ip"; fi
 
 echo "== second apply changes nothing"
-terraform plan -detailed-exitcode -input=false -no-color >/dev/null || fail "the second plan is not empty"
+"$tool" plan -detailed-exitcode -input=false -no-color >/dev/null || fail "the second plan is not empty"
 
 echo "== destroy keeps the template"
-terraform destroy -auto-approve -input=false -no-color >/dev/null
+"$tool" destroy -auto-approve -input=false -no-color >/dev/null
 [[ ! -e "$work/vms/ws-cp01" && ! -e "$work/vms/ws-wl01" ]] || fail "VM directories remain"
 [[ -f "$template" ]] || fail "the template was deleted"
 
 echo "== apply again uses the existing template"
-terraform apply -auto-approve -input=false -no-color >/dev/null
+"$tool" apply -auto-approve -input=false -no-color >/dev/null
 [[ "$(grep -c '^ovftool' "$log")" == 1 ]] || fail "ovftool ran again for an existing template"
-terraform destroy -auto-approve -input=false -no-color >/dev/null
+"$tool" destroy -auto-approve -input=false -no-color >/dev/null
 echo "OK"

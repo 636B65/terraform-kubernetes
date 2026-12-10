@@ -151,7 +151,7 @@ YAML
 
 no_replaced_vms() {
   cd "$repo_root/libvirt"
-  terraform show -json upgrade.plan | python3 -c '
+  "${TOOL:-tofu}" show -json upgrade.plan | python3 -c '
 import json, sys
 plan = json.load(sys.stdin)
 changes = [(c["address"], c["change"]["actions"]) for c in plan.get("resource_changes", [])

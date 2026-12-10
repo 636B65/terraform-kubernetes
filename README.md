@@ -1,4 +1,4 @@
-# Ubuntu 26.04 VMs with Terraform
+# Ubuntu 26.04 VMs with OpenTofu (or Terraform)
 
 [![Release](https://github.com/636B65/terraform-kubernetes/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/636B65/terraform-kubernetes/actions/workflows/release.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/636B65/terraform-kubernetes/badge)](https://scorecard.dev/viewer/?uri=github.com/636B65/terraform-kubernetes)
@@ -6,7 +6,7 @@
 [![Latest release](https://img.shields.io/github/v/release/636B65/terraform-kubernetes?sort=semver)](https://github.com/636B65/terraform-kubernetes/releases/latest)
 [![ansible-role-kubernetes](https://img.shields.io/github/v/release/636B65/ansible-role-kubernetes?sort=semver&label=ansible-role-kubernetes)](https://github.com/636B65/ansible-role-kubernetes/releases/latest)
 
-Terraform templates that create **6 virtual machines running Ubuntu 26.04** on:
+[OpenTofu](https://opentofu.org/) (or Terraform) configurations that create **6 virtual machines running Ubuntu 26.04** on:
 
 | Directory      | Platform                        | Provider / method                          |
 |----------------|---------------------------------|--------------------------------------------|
@@ -25,7 +25,7 @@ All platforms use the official Ubuntu **cloud image** and **cloud-init**
 - **SSH enabled** with password login (plus optional public keys)
 - **CPU, memory and disk** – globally or per VM
 
-Optionally, Terraform also installs Kubernetes on the VMs with
+Optionally, OpenTofu also installs Kubernetes on the VMs with
 [ansible-role-kubernetes](https://github.com/636B65/ansible-role-kubernetes),
 see [Kubernetes with Ansible](#kubernetes-with-ansible).
 
@@ -35,11 +35,24 @@ see [Kubernetes with Ansible](#kubernetes-with-ansible).
 cd proxmox            # or vcenter / esxi / workstation / libvirt / virtualbox
 cp terraform.tfvars.example terraform.tfvars
 # edit terraform.tfvars
-terraform init
-terraform apply
+tofu init
+tofu apply
 ```
 
-Then log in with `ssh <vm_username>@<ip>`. `terraform output vms` lists all VMs.
+Then log in with `ssh <vm_username>@<ip>`. `tofu output vms` lists all VMs.
+
+### OpenTofu or Terraform
+
+[OpenTofu](https://opentofu.org/docs/intro/install/) (`tofu`, 1.13) is the
+default tool: the documentation, the offline kit and the end-to-end tests use
+it. Terraform (1.17) works the same way: replace `tofu` with `terraform` in
+the commands. CI validates and tests every platform and module with both.
+
+The committed `.terraform.lock.hcl` files hold the provider checksums for
+both registries (`registry.opentofu.org` for OpenTofu, `registry.terraform.io`
+for Terraform), so either tool installs the pinned provider versions. An
+existing deployment created with Terraform can switch to OpenTofu on the same
+state, see [UPGRADING.md](UPGRADING.md#012x--0130).
 
 ## Common variables
 
@@ -76,7 +89,7 @@ The password can also be passed as an environment variable instead of in the fil
 `export TF_VAR_vm_password='...'`.
 
 > The password ends up in plain text in the cloud-init data and in the
-> Terraform state. Protect the state file and prefer SSH keys in production.
+> OpenTofu state. Protect the state file and prefer SSH keys in production.
 
 ## Networking: IPv6, a second NIC and VLANs
 
@@ -109,7 +122,7 @@ and VLANs work as follows:
 IPv6 and the second NIC are applied by cloud-init on the **first boot**.
 VirtualBox and Workstation VMs are recreated when they change; on the other
 platforms recreate existing VMs to apply them, e.g.
-`terraform apply -replace='proxmox_virtual_environment_vm.vm["kube-cp01"]'`.
+`tofu apply -replace='proxmox_virtual_environment_vm.vm["kube-cp01"]'`.
 Kubernetes keeps using the IPv4 address in `ip` (or set `kubernetes_node_ip`
 through `ansible_extra_vars` per your network design).
 
@@ -136,7 +149,7 @@ Requirements:
 - A file-based datastore with the **Snippets** content type (Datacenter → Storage →
   `local` → Edit → Content → tick *Snippets*).
 
-Terraform downloads `ubuntu-26.04-server-cloudimg-amd64.img` to the node
+OpenTofu downloads `ubuntu-26.04-server-cloudimg-amd64.img` to the node
 (`image_datastore`) and creates the VMs with IDs starting at `vm_id_start`
 (9101–9106). `qemu-guest-agent` is installed automatically so Proxmox shows the IPs.
 
@@ -156,7 +169,7 @@ govc vm.markastemplate ubuntu-2604-template
 before converting it to a template. Otherwise cloud-init picks the OVF
 datasource instead of `guestinfo` and the static IP is not applied.
 
-Terraform clones the template, sets CPU/memory/disk and passes cloud-init via
+OpenTofu clones the template, sets CPU/memory/disk and passes cloud-init via
 `guestinfo.metadata` / `guestinfo.userdata`.
 
 ## ESXi (standalone host without vCenter)
@@ -164,7 +177,7 @@ Terraform clones the template, sets CPU/memory/disk and passes cloud-init via
 Requirements:
 
 - **SSH enabled** on the ESXi host (Host → Actions → Services → Enable SSH).
-- **VMware OVF Tool** (`ovftool`) installed and in `PATH` where Terraform runs.
+- **VMware OVF Tool** (`ovftool`) installed and in `PATH` where OpenTofu runs.
 - Preferably download the OVA locally first and point `ubuntu_ova` at the file –
   otherwise it is downloaded once per VM:
   ```bash
@@ -174,18 +187,18 @@ Requirements:
 
 ## VMware Workstation
 
-There is no well-maintained Terraform provider for Workstation, so Terraform
+There is no well-maintained provider for Workstation, so OpenTofu
 runs `scripts/vm.sh` (Linux) or `scripts/vm.ps1` (Windows). The script clones a
 template with `vmrun`, sets CPU/memory and cloud-init `guestinfo` in the `.vmx`
 file, expands the disk with `vmware-vdiskmanager` and starts the VM.
-`terraform destroy` stops and deletes the VMs. The host OS is auto-detected
+`tofu destroy` stops and deletes the VMs. The host OS is auto-detected
 (`host_os` can be set explicitly).
 
-Terraform can create the template itself: set `ubuntu_ova` to the local OVA
+OpenTofu can create the template itself: set `ubuntu_ova` to the local OVA
 (e.g. from the offline kit) and, if needed, `template_network` (`nat` by
 default, `bridged`, `hostonly` or a custom `vmnetN`). When `template_vmx` does
 not exist yet, `ovftool` imports the OVA there and connects it to that network;
-it is never powered on, and `terraform destroy` keeps it.
+it is never powered on, and `tofu destroy` keeps it.
 
 Or create the template once by hand with `ovftool` (bundled with Workstation):
 
@@ -223,7 +236,7 @@ Requirements:
   `192.168.122.0/24` with gateway `.1`) or a host bridge such as `br0`
   (`network_bridge`) to put the VMs directly on the LAN.
 
-Terraform downloads the Ubuntu 26.04 cloud image into the pool once, gives
+OpenTofu downloads the Ubuntu 26.04 cloud image into the pool once, gives
 every VM a copy-on-write disk on top of it, and attaches a cloud-init NoCloud
 ISO with the user, password, SSH settings and static IP. The guest CPU defaults
 to `host-passthrough`; a VNC console listens on `127.0.0.1` on the host
@@ -241,7 +254,7 @@ provider documents. The E2E test does the same.
 
 ## VirtualBox
 
-There is no well-maintained Terraform provider for VirtualBox, so Terraform runs
+There is no well-maintained provider for VirtualBox, so OpenTofu runs
 `scripts/vm.sh` (Linux/macOS) or `scripts/vm.ps1` (Windows). For each VM the
 script:
 
@@ -255,7 +268,7 @@ script:
    folder) and attaches the seed ISO,
 5. starts the VM (headless unless `start_gui = true`).
 
-`terraform destroy` powers the VMs off and deletes them with their disks. The
+`tofu destroy` powers the VMs off and deletes them with their disks. The
 OVA is downloaded once into `vm_directory` (or set `ubuntu_ova` to a local
 file); the VMs are created in VirtualBox's default machine folder.
 
@@ -310,7 +323,7 @@ issue with the update branch instead. Pull requests created by GitHub Actions
 do not start CI themselves; the checks run when the change is merged to `main`
 (or push an empty change to the branch to run them earlier).
 
-Set `run_ansible = true` and Terraform installs the role (pinned with
+Set `run_ansible = true` and OpenTofu installs the role (pinned with
 `ansible_role_version`) and runs [`ansible/site.yml`](ansible/site.yml) right
 after the VMs are created. The playbook first waits for SSH and cloud-init, then
 runs the role. It runs again when the inventory, role version or playbook changes.
@@ -336,14 +349,14 @@ ansible_extra_vars              = { kubernetes_observability_enabled = true }
 | `ansible_playbook_args`           | Extra `ansible-playbook` arguments, e.g. `["--tags", "bootstrap"]` | `[]` |
 
 Requirements: `ansible-playbook` (Ansible Core 2.16+) and `git` on the machine
-running Terraform. Ansible does not run natively on Windows; for VMware
-Workstation on Windows, run Terraform from WSL or leave `run_ansible = false`
+running OpenTofu. Ansible does not run natively on Windows; for VMware
+Workstation on Windows, run OpenTofu from WSL or leave `run_ansible = false`
 and run the playbook from another machine.
 
 To run the role manually instead (e.g. with `run_ansible = false`):
 
 ```bash
-terraform output -raw ansible_command   # prints the full command
+tofu output -raw ansible_command   # prints the full command
 cd .ansible
 ansible-galaxy role install --force -r requirements.yml -p roles
 ANSIBLE_ROLES_PATH=roles ansible-playbook -i inventory.yml ../../ansible/site.yml
@@ -354,11 +367,11 @@ ANSIBLE_ROLES_PATH=roles ansible-playbook -i inventory.yml ../../ansible/site.ym
 
 ### kubeconfig
 
-After the playbook has run, Terraform fetches the admin kubeconfig from the
+After the playbook has run, OpenTofu fetches the admin kubeconfig from the
 first controller (its server is the API virtual IP):
 
 ```bash
-export KUBECONFIG=$(terraform output -raw kubeconfig)
+export KUBECONFIG=$(tofu output -raw kubeconfig)
 kubectl get nodes
 ```
 
@@ -403,7 +416,7 @@ with `scripts/prepare-offline.sh -f terraform.tfvars` (see "Offline").
 
 ### Add and remove nodes
 
-- **Add:** add a VM to `vms` and apply. Terraform creates it, the inventory
+- **Add:** add a VM to `vms` and apply. OpenTofu creates it, the inventory
   changes, and the playbook runs again and joins the new node.
 - **Remove:** in two applies, so the node leaves the cluster cleanly before
   its VM is deleted:
@@ -418,7 +431,7 @@ with `scripts/prepare-offline.sh -f terraform.tfvars` (see "Offline").
 
 Set `kubernetes_upgrade = true`. Whenever `ansible_role_version` (which pins
 the Kubernetes version) or `ansible_extra_vars` (e.g. `kubernetes_version`)
-change, Terraform runs the role's rolling upgrade, one node at a time (see its
+change, OpenTofu runs the role's rolling upgrade, one node at a time (see its
 [upgrade guide](https://github.com/636B65/ansible-role-kubernetes/blob/main/docs/upgrade.md)).
 
 ### etcd backups
@@ -428,7 +441,7 @@ snapshot and configuration archive of each controller to `etcd_backup_dir`
 (default `.ansible/etcd-backups`) with:
 
 ```bash
-eval "$(terraform output -raw etcd_backup_command)"
+eval "$(tofu output -raw etcd_backup_command)"
 ```
 
 | Variable             | Description                                                    | Default |
@@ -452,7 +465,8 @@ side needs, and install from it.
 
 ### 1. Build the offline kit (online, no cluster needed)
 
-On a Linux machine with internet access, docker or podman, Terraform, git,
+On a Linux machine with internet access, docker or podman, OpenTofu (or
+Terraform, with `KIT_TOOL=terraform`), git,
 curl and Python (with pip), one command collects everything for the
 platforms you use:
 
@@ -462,19 +476,20 @@ scripts/prepare-offline.sh -o offline-kit -p workstation -t
 
 The kit holds:
 
-- Terraform and the providers of the chosen platforms (a filesystem mirror)
-  for each target in `-a`, e.g. `-a linux_amd64,windows_amd64` for a Windows
+- OpenTofu (from its GitHub release, checked against its `SHA256SUMS`; the
+  local `tofu` version unless `TOFU_VERSION` is set) and the providers of the
+  chosen platforms (a filesystem mirror) for each target in `-a`, e.g. `-a linux_amd64,windows_amd64` for a Windows
   Workstation host,
 - Ansible for Linux on a portable CPython
   ([python-build-standalone](https://github.com/astral-sh/python-build-standalone)),
   so it does not depend on the distribution's Python, and
   ansible-role-kubernetes at the pinned version,
-- the host packages the Terraform/Ansible machine needs (git, sshpass,
+- the host packages the OpenTofu/Ansible machine needs (git, sshpass,
   xorriso, OpenSSH client) as local apt/dnf repositories for the current
   releases: Debian 13, Ubuntu 26.04, RHEL/Rocky/AlmaLinux 10 and Fedora,
   built in containers of those releases (`-d` changes the list, `-d none`
   skips them),
-- `install.sh` (Linux) and `install.ps1` (Windows, Terraform only) to install
+- `install.sh` (Linux) and `install.ps1` (Windows, OpenTofu only) to install
   it all offline,
 - the Ubuntu 26.04 image the platforms need, verified against `SHA256SUMS`:
   the `.img` for Proxmox and libvirt, the OVA for vCenter, ESXi, Workstation
@@ -502,7 +517,7 @@ The kit's `README.txt` lists the settings to use offline. Run the script with
 
 **Alternative: stage on an online cluster.** Deploy a cluster that has
 internet access, with the same Ubuntu release, CPU architecture and role
-version as the offline cluster, and let Terraform stage and fetch the bundle:
+version as the offline cluster, and let OpenTofu stage and fetch the bundle:
 
 ```hcl
 run_ansible          = true
@@ -510,14 +525,14 @@ stage_offline_bundle = true
 offline_bundle       = "~/kubernetes-offline.tar" # written here
 ```
 
-After the normal install, Terraform runs the role with `--tags offline_stage`,
+After the normal install, OpenTofu runs the role with `--tags offline_stage`,
 then [`ansible/fetch-offline-bundle.yml`](ansible/fetch-offline-bundle.yml)
 packs the bundle on the first controller and fetches it to `offline_bundle`.
 Expect several GB. The staging cluster can be destroyed afterwards.
 
 ### 2. Prepare the offline side
 
-Copy the kit and this repository to the machine that runs Terraform on the
+Copy the kit and this repository to the machine that runs OpenTofu on the
 offline network and install it:
 
 ```bash
@@ -525,30 +540,31 @@ sudo /path/to/offline-kit/install.sh   # Debian, Ubuntu, RHEL, Rocky, AlmaLinux,
 ```
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File C:\offline-kit\install.ps1   # Windows: Terraform only
+powershell -ExecutionPolicy Bypass -File C:\offline-kit\install.ps1   # Windows: OpenTofu only
 ```
 
 `install.sh` installs the host packages from the kit's repository for that
-release, Terraform, and Ansible in a virtual environment in the kit (linked
+release, OpenTofu (`tofu`), and Ansible in a virtual environment in the kit (linked
 into `/usr/local/bin`), and sets `TF_CLI_CONFIG_FILE` to the kit's
-`terraformrc` so `terraform init` uses the providers mirror. `install.ps1`
-does the Terraform part for the current user. Ansible does not run on
+`terraformrc` (OpenTofu reads `TF_CLI_CONFIG_FILE` too) so `tofu init`
+uses the providers mirror. `install.ps1`
+does the OpenTofu part for the current user. Ansible does not run on
 Windows: there, set `run_ansible = false` and run the `ansible_command`
 output from a Linux machine or WSL with the kit installed.
 
 Then follow the kit's `README.txt`: set `ansible_role_source`, the image
 (`ubuntu_ova`, `ubuntu_image_url`, ...) and `offline_bundle` to the files in
-the kit. On Workstation, `ubuntu_ova` lets Terraform create the template. A
+the kit. On Workstation, `ubuntu_ova` lets OpenTofu create the template. A
 weekly CI job installs a kit without network access on each of these
-distributions and on Windows, and runs `terraform init` from the mirror.
+distributions and on Windows, and runs `tofu init` from the mirror.
 
 Or do it by hand:
 
 | What | How |
 |------|-----|
-| Terraform providers | On a connected machine: `terraform providers mirror /path/to/mirror` in each platform directory you use. Offline, point the CLI at it in `~/.terraformrc`: `provider_installation { filesystem_mirror { path = "/path/to/mirror" } }`. |
+| OpenTofu providers | On a connected machine: `tofu providers mirror /path/to/mirror` in each platform directory you use. Offline, point the CLI at it in `~/.tofurc` (`~/.terraformrc` for Terraform): `provider_installation { filesystem_mirror { path = "/path/to/mirror" } }`. |
 | Ansible | `pip download ansible-core` on a connected machine, `pip install --no-index --find-links ...` offline. |
-| The role | Clone ansible-role-kubernetes to the Terraform machine and set `ansible_role_source = "/path/to/ansible-role-kubernetes"` (a local git repository; `ansible_role_version` must be a tag or branch in it). |
+| The role | Clone ansible-role-kubernetes to the OpenTofu machine and set `ansible_role_source = "/path/to/ansible-role-kubernetes"` (a local git repository; `ansible_role_version` must be a tag or branch in it). |
 | Ubuntu image | Copy the cloud image or OVA. libvirt (`ubuntu_image_url`), VirtualBox, ESXi and Workstation (`ubuntu_ova`) take a local path. Proxmox: upload the `.img` to the node and set `ubuntu_image_file_id` (e.g. `local:iso/ubuntu-26.04-server-cloudimg-amd64.img`), or point `ubuntu_image_url` at an internal web server. vCenter uses the template you import. |
 | DNS and time | Set `dns_servers` and `ntp_servers` to internal servers. The role needs synchronized clocks. |
 
@@ -580,7 +596,7 @@ example on a network that only reaches an internal mirror.
 | Variable              | Description                                                        | Default |
 |-----------------------|--------------------------------------------------------------------|---------|
 | `offline`             | Install without internet access from `offline_bundle`              | `false` |
-| `offline_bundle`      | Bundle archive on the Terraform machine (written by staging, read offline) | `null` |
+| `offline_bundle`      | Bundle archive on the OpenTofu machine (written by staging, read offline) | `null` |
 | `stage_offline_bundle`| Stage a bundle after the online install and fetch it to `offline_bundle` | `false` |
 | `apt_mirror`          | Internal Ubuntu archive mirror                                     | `null`  |
 | `apt_security_mirror` | Internal Ubuntu security mirror (`null` = `apt_mirror`)            | `null`  |
@@ -629,9 +645,9 @@ packages to cloud-init with `local.platform_packages` in its `main.tf`.
 
 CI (`.github/workflows/release.yml`) runs on every push and pull request:
 
-- `fmt`, `init` and `validate` for every platform, with both Terraform and
-  OpenTofu,
-- `terraform test` / `tofu test` for `modules/cloud-init` (rendered cloud-init,
+- `fmt`, `init` and `validate` for every platform, with both OpenTofu and
+  Terraform,
+- `tofu test` / `terraform test` for `modules/cloud-init` (rendered cloud-init,
   networking, offline), `modules/ansible` (inventory, guards; mocked provider)
   and `modules/role-vars` (defaults, Velero, bundle variables),
 - the Workstation platform end to end with fake `vmrun`, `vmware-vdiskmanager`
@@ -661,16 +677,17 @@ to run them in a lab.
 Run the same checks locally:
 
 ```bash
-pip install pre-commit && pre-commit install   # needs terraform and tflint
+pip install pre-commit && pre-commit install   # needs terraform (fmt) and tflint
 pre-commit run --all-files
-(cd modules/cloud-init && terraform init && terraform test)
-(cd modules/ansible && terraform init && terraform test)
-(cd modules/role-vars && terraform init && terraform test)
+(cd modules/cloud-init && tofu init && tofu test)
+(cd modules/ansible && tofu init && tofu test)
+(cd modules/role-vars && tofu init && tofu test)
 tests/workstation/run.sh
 ```
 
 Provider versions are pinned by the committed `.terraform.lock.hcl` in every
-platform directory (with checksums for Linux, macOS and Windows). Dependabot
+platform directory (with checksums for Linux, macOS and Windows, for both
+OpenTofu and Terraform). Dependabot
 proposes provider and GitHub Actions updates; after changing a version
 constraint by hand, run the *Update provider lock files* workflow
 (`.github/workflows/providers-lock.yml`) on your branch.
@@ -682,7 +699,7 @@ The project follows [semver](https://semver.org/). The current version is in
 
 To upgrade an existing deployment, follow [UPGRADING.md](UPGRADING.md): it
 says which versions replace VMs on which platform. Always read
-`terraform plan` before `apply`.
+`tofu plan` before `apply`.
 
 To make a new release:
 

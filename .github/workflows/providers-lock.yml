@@ -3,8 +3,8 @@ name: Update provider lock files
 # Regenerates .terraform.lock.hcl in every platform directory with checksums
 # for Linux, macOS and Windows, for both OpenTofu (registry.opentofu.org
 # entries) and Terraform (registry.terraform.io entries), checks that both
-# tools accept the result with -lockfile=readonly, and commits the lock files
-# to the branch it runs on.
+# tools install the locked versions, and commits the lock files to the branch
+# it runs on.
 # It runs on its own when a branch other than main changes a versions.tf, and
 # can be started by hand. Dependabot updates the lock files of its own pull
 # requests. (Commits pushed with GITHUB_TOKEN do not start other workflows.)
@@ -67,17 +67,23 @@ jobs:
             python3 .github/scripts/merge-lock.py "$locks/$dir/terraform.hcl" "$locks/$dir/tofu.hcl" "$dir/.terraform.lock.hcl"
           done
 
-      - name: Check that both tools accept the lock files unchanged
+      # OpenTofu (the default tool) must accept the lock files as they are.
+      # Terraform drops the registry.opentofu.org entries on init (only in the
+      # working copy); its own entries, the pinned versions, must not change.
+      - name: Check that both tools install the locked versions
         run: |
+          set -o pipefail
           for dir in proxmox vcenter esxi workstation libvirt virtualbox; do
-            for tool in terraform tofu; do
-              echo "== $dir ($tool)"
-              (cd "$dir" && rm -rf .terraform && "$tool" init -lockfile=readonly -backend=false -input=false -no-color >"$RUNNER_TEMP/init.log" 2>&1) \
-                || { cat "$RUNNER_TEMP/init.log"; exit 1; }
-            done
+            echo "== $dir"
+            cp "$dir/.terraform.lock.hcl" "$RUNNER_TEMP/committed.hcl"
+            (cd "$dir" && rm -rf .terraform && tofu init -lockfile=readonly -backend=false -input=false -no-color >"$RUNNER_TEMP/init.log" 2>&1) \
+              || { cat "$RUNNER_TEMP/init.log"; exit 1; }
+            (cd "$dir" && rm -rf .terraform && terraform init -backend=false -input=false -no-color >"$RUNNER_TEMP/init.log" 2>&1) \
+              || { cat "$RUNNER_TEMP/init.log"; exit 1; }
+            python3 .github/scripts/merge-lock.py "$dir/.terraform.lock.hcl" "$RUNNER_TEMP/committed.hcl" "$dir/.terraform.lock.hcl"
+            git diff --exit-code -- "$dir/.terraform.lock.hcl"
             rm -rf "$dir/.terraform"
           done
-          git diff --stat
 
       - name: Commit the lock files
         run: |

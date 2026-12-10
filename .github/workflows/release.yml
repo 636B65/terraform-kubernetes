@@ -47,11 +47,12 @@ jobs:
       - name: fmt
         run: ${{ matrix.tool }} fmt -check -recursive -diff
 
-      # OpenTofu resolves the providers from its own registry, so it adds its
-      # entries to the lock file (in the runner only).
+      # The lock files hold the entries of both registries
+      # (providers-lock.yml). OpenTofu must not need to change them; Terraform
+      # drops the registry.opentofu.org entries (in the runner only).
       - name: init
         working-directory: ${{ matrix.dir }}
-        run: ${{ matrix.tool }} init -backend=false -input=false
+        run: ${{ matrix.tool }} init ${{ matrix.tool == 'tofu' && '-lockfile=readonly' || '' }} -backend=false -input=false
 
       - name: validate
         working-directory: ${{ matrix.dir }}
@@ -115,17 +116,30 @@ jobs:
         run: ${{ matrix.tool }} test
 
   workstation:
-    name: Workstation scripts (fake vmrun and ovftool)
+    name: Workstation scripts (fake vmrun and ovftool, ${{ matrix.tool }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [tofu, terraform]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        if: matrix.tool == 'terraform'
         with:
           terraform_version: ${{ env.TERRAFORM_VERSION }}
           terraform_wrapper: false
 
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        if: matrix.tool == 'tofu'
+        with:
+          tofu_version: "~1.13.0" # newest published 1.13 patch
+          tofu_wrapper: false
+
       - name: Template from the OVA, clone, .vmx edits, destroy
+        env:
+          TOOL: ${{ matrix.tool }}
         run: tests/workstation/run.sh
 
   lint:
