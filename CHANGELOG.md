@@ -21,7 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   OpenTofu (`registry.opentofu.org`) checksums. The provider lock workflow
   locks with OpenTofu, checks them with `tofu init -lockfile=readonly` and
   checks that Terraform initializes with the same versions. Dependabot uses
-  its `opentofu` ecosystem for provider updates.
+  its `opentofu` ecosystem for provider updates. Every checksum matches the
+  provider's GitHub release; with OpenTofu, `hashicorp/local` and
+  `hashicorp/http` are OpenTofu's own builds (`opentofu/terraform-provider-*`,
+  signed with OpenTofu's key), not HashiCorp's release binaries.
 - Offline kit: `scripts/prepare-offline.sh` bundles OpenTofu from its GitHub
   release (checked against `tofu_<version>_SHA256SUMS`; `TOFU_VERSION`, default
   the local `tofu`) and builds the providers mirror and the bundle variables
