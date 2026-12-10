@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the offline kit on the Linux machine that runs Terraform and
+# Installs the offline kit on the Linux machine that runs OpenTofu and
 # Ansible, without internet access. Written into the kit by
 # scripts/prepare-offline.sh; run it from there as root:
 #
@@ -9,9 +9,10 @@
 #
 # Supported: Debian, Ubuntu, RHEL, Rocky Linux, AlmaLinux and Fedora (the
 # releases the kit was built for, see host-packages/), amd64 or arm64 for
-# Terraform and Ansible. What it does:
+# OpenTofu and Ansible. What it does:
 #   - installs the host packages from the kit's local apt or dnf repository,
-#   - installs Terraform to /usr/local/bin,
+#   - installs OpenTofu (tofu), or Terraform for a kit built with
+#     KIT_TOOL=terraform, to /usr/local/bin,
 #   - creates a Python virtual environment with Ansible in the kit
 #     (ansible/venv, on a portable CPython, so the system Python does not
 #     matter) and links the ansible commands into /usr/local/bin,
@@ -85,17 +86,21 @@ fi
 missing="$(host_tools)"
 [[ -z "$missing" ]] || echo "Warning: not installed: $missing" >&2
 
-# --- Terraform -------------------------------------------------------------------
-terraform_bin="$kit/terraform/linux_$arch/terraform"
-if [[ -x "$terraform_bin" ]]; then
-  install -m 0755 "$terraform_bin" /usr/local/bin/terraform
-  echo "== $(/usr/local/bin/terraform version | head -n 1) in /usr/local/bin"
-else
-  echo "Warning: the kit has no Terraform for linux_$arch (prepare-offline.sh -a)." >&2
-fi
+# --- OpenTofu or Terraform ------------------------------------------------------
+found=0
+for tool in tofu terraform; do
+  tool_bin="$kit/$tool/linux_$arch/$tool"
+  if [[ -x "$tool_bin" ]]; then
+    install -m 0755 "$tool_bin" "/usr/local/bin/$tool"
+    echo "== $("/usr/local/bin/$tool" version | head -n 1) in /usr/local/bin"
+    found=1
+  fi
+done
+[[ "$found" == 1 ]] || echo "Warning: the kit has no OpenTofu or Terraform for linux_$arch (prepare-offline.sh -a)." >&2
 
+# OpenTofu reads TF_CLI_CONFIG_FILE as well.
 cat > "$kit/terraformrc" <<RC
-# Terraform CLI configuration for the offline kit (written by install.sh).
+# OpenTofu/Terraform CLI configuration for the offline kit (written by install.sh).
 provider_installation {
   filesystem_mirror {
     path = "$kit/terraform-providers"

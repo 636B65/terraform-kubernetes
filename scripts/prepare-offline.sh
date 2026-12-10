@@ -2,11 +2,11 @@
 # Collects everything an offline (air-gapped) deployment needs from the
 # internet into one directory, on a machine that has internet access:
 #
-#   - Terraform (the binary) and the providers of the chosen platforms (a
-#     filesystem mirror), for every target in -a,
+#   - OpenTofu (or Terraform, see KIT_TOOL below) and the providers of the chosen
+#     platforms (a filesystem mirror), for every target in -a,
 #   - Ansible for Linux: a portable CPython (python-build-standalone) and the
 #     ansible-core wheels, independent of the distribution's Python,
-#   - host packages for the Terraform/Ansible machine (git, sshpass, xorriso,
+#   - host packages for the OpenTofu/Ansible machine (git, sshpass, xorriso,
 #     OpenSSH client) as local apt/dnf repositories for Debian, Ubuntu,
 #     RHEL/Rocky/AlmaLinux and Fedora, built in containers of those releases,
 #   - ansible-role-kubernetes at the pinned version (a git repository),
@@ -17,14 +17,14 @@
 #     Ubuntu 26.04 container (docker or podman). No cluster is needed.
 #
 # Copy the directory (or the .tar) to the offline network, run install.sh
-# (Linux, as root) or install.ps1 (Windows: Terraform only, Ansible does not
+# (Linux, as root) or install.ps1 (Windows: OpenTofu only, Ansible does not
 # run on Windows) and follow the README.txt written into it.
 #
 # Usage: scripts/prepare-offline.sh [options]
 #   -o DIR        Output directory (default: ./offline-kit)
 #   -p PLATFORMS  Platform directories, comma separated, e.g. workstation
 #                 (default: proxmox,vcenter,esxi,workstation,libvirt,virtualbox)
-#   -a TARGETS    Targets of the offline Terraform machine, comma separated
+#   -a TARGETS    Targets of the offline OpenTofu machine, comma separated
 #                 (default: linux_amd64), e.g. linux_amd64,windows_amd64.
 #                 Ansible is included for the linux_* targets.
 #   -d RELEASES   Container images of the distributions the offline machine
@@ -48,8 +48,10 @@
 #
 # UBUNTU_IMAGE_BASE overrides where the images and SHA256SUMS come from,
 # CONTAINER_ENGINE (docker or podman) and BUILD_IMAGE (default ubuntu:26.04)
-# the bundle build, TERRAFORM_VERSION the Terraform release (default: the
-# local terraform), PYTHON_STANDALONE_TAG and PYTHON_VERSION the portable
+# the bundle build, KIT_TOOL the CLI the kit is for: tofu (default, OpenTofu from
+# its GitHub releases) or terraform (from releases.hashicorp.com), TOFU_VERSION
+# or TERRAFORM_VERSION its release (default: the local tofu or terraform),
+# PYTHON_STANDALONE_TAG and PYTHON_VERSION the portable
 # CPython (default: release 20261020, Python 3.13). The bundle is built for the architecture of this machine,
 # which must match the offline nodes (amd64 for the cloud images here).
 set -euo pipefail
@@ -109,7 +111,12 @@ fi
 need() {
   command -v "$1" >/dev/null || { echo "Error: $1 is required." >&2; exit 1; }
 }
-need terraform
+tool="${KIT_TOOL:-tofu}"
+case "$tool" in
+  tofu | terraform) ;;
+  *) echo "Error: KIT_TOOL must be tofu or terraform." >&2; exit 1 ;;
+esac
+need "$tool"
 need git
 need curl
 need tar
@@ -129,7 +136,7 @@ mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 echo "Writing the offline kit to $out"
 
-# --- Terraform providers ---------------------------------------------------
+# --- Providers -------------------------------------------------------------
 target_args=()
 IFS=',' read -ra target_list <<<"$targets"
 for target in "${target_list[@]}"; do
@@ -141,10 +148,10 @@ for platform in "${platform_list[@]}"; do
     echo "Error: unknown platform $platform." >&2
     exit 1
   fi
-  echo "== Terraform providers for $platform ($targets)"
+  echo "== Providers for $platform ($targets, $tool)"
   # The local modules must be installed before the providers can be listed.
-  (cd "$repo_root/$platform" && terraform get >/dev/null \
-    && terraform providers mirror "${target_args[@]}" "$out/terraform-providers")
+  (cd "$repo_root/$platform" && "$tool" get >/dev/null \
+    && "$tool" providers mirror "${target_args[@]}" "$out/terraform-providers")
 done
 
 sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | awk '{ print $1 }'; }
@@ -162,21 +169,30 @@ download() {
   mv "$2.part" "$2"
 }
 
-# --- Terraform -------------------------------------------------------------------
-terraform_version="${TERRAFORM_VERSION:-$(terraform version -json | "$python" -c 'import json, sys; print(json.load(sys.stdin)["terraform_version"])')}"
-echo "== Terraform $terraform_version ($targets)"
-tf_base="https://releases.hashicorp.com/terraform/$terraform_version"
-tf_sums="$(curl -fsSL --retry 3 "$tf_base/terraform_${terraform_version}_SHA256SUMS")"
+# --- OpenTofu or Terraform ------------------------------------------------------
+# The version line is "OpenTofu v1.13.11" or "Terraform v1.17.3".
+local_version="$("$tool" version | head -n 1 | sed 's/.* v//')"
+if [[ "$tool" == tofu ]]; then
+  tool_name=OpenTofu
+  tool_version="${TOFU_VERSION:-$local_version}"
+  tool_base="https://github.com/opentofu/opentofu/releases/download/v$tool_version"
+else
+  tool_name=Terraform
+  tool_version="${TERRAFORM_VERSION:-$local_version}"
+  tool_base="https://releases.hashicorp.com/terraform/$tool_version"
+fi
+echo "== $tool_name $tool_version ($targets)"
+tool_sums="$(curl -fsSL --retry 3 "$tool_base/${tool}_${tool_version}_SHA256SUMS")"
 for target in "${target_list[@]}"; do
-  zip="terraform_${terraform_version}_${target}.zip"
-  expected="$(awk -v f="$zip" '$2 == f { print $1 }' <<<"$tf_sums")"
-  [[ -n "$expected" ]] || { echo "Error: no Terraform $terraform_version for $target." >&2; exit 1; }
-  mkdir -p "$out/terraform/$target"
-  download "$tf_base/$zip" "$out/terraform/$zip" "$expected"
+  zip="${tool}_${tool_version}_${target}.zip"
+  expected="$(awk -v f="$zip" '$2 == f { print $1 }' <<<"$tool_sums")"
+  [[ -n "$expected" ]] || { echo "Error: no $tool_name $tool_version for $target." >&2; exit 1; }
+  mkdir -p "$out/$tool/$target"
+  download "$tool_base/$zip" "$out/$tool/$zip" "$expected"
   "$python" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
-    "$out/terraform/$zip" "$out/terraform/$target"
-  chmod 0755 "$out/terraform/$target"/terraform* 2>/dev/null || true
-  rm -f "$out/terraform/$zip"
+    "$out/$tool/$zip" "$out/$tool/$target"
+  chmod 0755 "$out/$tool/$target/$tool"* 2>/dev/null || true
+  rm -f "$out/$tool/$zip"
 done
 
 # --- Ansible (Linux) ----------------------------------------------------------------
@@ -273,9 +289,9 @@ output "bundle_vars" {
 TF
   tf_args=()
   [[ -z "$tfvars" ]] || tf_args=("-var-file=$tfvars")
-  terraform -chdir="$vars_root" init -backend=false -input=false >/dev/null
-  terraform -chdir="$vars_root" plan -input=false -compact-warnings -out=plan "${tf_args[@]}" >/dev/null
-  terraform -chdir="$vars_root" show -json plan \
+  "$tool" -chdir="$vars_root" init -backend=false -input=false >/dev/null
+  "$tool" -chdir="$vars_root" plan -input=false -compact-warnings -out=plan "${tf_args[@]}" >/dev/null
+  "$tool" -chdir="$vars_root" show -json plan \
     | "$python" -c 'import json, sys; json.dump(json.load(sys.stdin)["planned_values"]["outputs"]["bundle_vars"]["value"], sys.stdout, indent=2, sort_keys=True)' \
     > "$out/kubernetes-offline.vars.json"
   echo >> "$out/kubernetes-offline.vars.json"
@@ -356,23 +372,23 @@ cat > "$out/README.txt" <<TXT
 Offline kit for terraform-kubernetes (role $role_version, providers for
 $targets, platforms $platforms). Created $(date -u +%Y-%m-%dT%H:%MZ).
 
-Copy this directory to the machine that runs Terraform on the offline
+Copy this directory to the machine that runs $tool_name on the offline
 network, then (with KIT=/path/to/the/kit there):
 
-1. Install the tools on the machine that runs Terraform:
+1. Install the tools on the machine that runs $tool_name:
      Linux (Debian, Ubuntu, RHEL, Rocky, AlmaLinux, Fedora), as root:
        sudo \$KIT/install.sh
      It installs git, sshpass, xorriso and the OpenSSH client from the kit
      (host packages for: $(cd "$out/host-packages" 2>/dev/null && echo -- * | sed 's/^-- //')),
-     Terraform $terraform_version, and Ansible on a portable Python, and sets
+     $tool_name $tool_version ($tool), and Ansible on a portable Python, and sets
      TF_CLI_CONFIG_FILE to \$KIT/terraformrc (the providers mirror).
-     Windows (Terraform only), in PowerShell:
+     Windows ($tool_name only), in PowerShell:
        powershell -ExecutionPolicy Bypass -File \$KIT\\install.ps1
      Ansible does not run on Windows: set run_ansible = false and run the
      ansible_command output from Linux or WSL after install.sh there.
 
 2. Copy the terraform-kubernetes repository (same version as the kit) next
-   to the kit, and run terraform init in the platform directory.
+   to the kit, and run $tool init in the platform directory.
 
 3. In terraform.tfvars:
      ansible_role_source  = "\$KIT/ansible-role-kubernetes"

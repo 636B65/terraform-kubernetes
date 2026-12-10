@@ -1,11 +1,14 @@
 name: Update provider lock files
 
 # Regenerates .terraform.lock.hcl in every platform directory with checksums
-# for Linux, macOS and Windows, and commits them to the branch it runs on.
+# for Linux, macOS and Windows, for both OpenTofu (registry.opentofu.org
+# entries) and Terraform (registry.terraform.io entries), checks that both
+# tools accept the result with -lockfile=readonly, and commits the lock files
+# to the branch it runs on.
 # It runs on its own when a branch other than main changes a versions.tf, and
 # can be started by hand. Dependabot updates the lock files of its own pull
 # requests. (Commits pushed with GITHUB_TOKEN do not start other workflows.)
-# terraform init runs without -upgrade: providers stay at their locked
+# init runs without -upgrade: providers stay at their locked
 # versions and only get the missing checksums; a provider moves only when its
 # versions.tf constraint no longer allows the locked version.
 
@@ -23,6 +26,7 @@ env:
   # breach (HCSEC-2026-64, 2026-12-05); raise it only to a release made after
   # HashiCorp confirms that its signing credentials are rotated.
   TERRAFORM_VERSION: "1.17.3"
+  TOFU_VERSION_SPEC: "~1.13.0" # newest published 1.13 patch
 
 permissions:
   contents: read
@@ -38,16 +42,41 @@ jobs:
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
 
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ env.TOFU_VERSION_SPEC }}
+          tofu_wrapper: false
+
+      # Each tool locks its own registry's entries; the two results are merged,
+      # as init of one tool can drop the entries of the other.
       - name: Lock the providers for every platform directory
         run: |
+          locks="$RUNNER_TEMP/locks"
           for dir in proxmox vcenter esxi workstation libvirt virtualbox; do
-            echo "== $dir"
-            (cd "$dir" && terraform init -backend=false -input=false >/dev/null && terraform providers lock \
-              -platform=linux_amd64 -platform=linux_arm64 \
-              -platform=darwin_amd64 -platform=darwin_arm64 \
-              -platform=windows_amd64)
+            mkdir -p "$locks/$dir"
+            for tool in terraform tofu; do
+              echo "== $dir ($tool)"
+              (cd "$dir" && rm -rf .terraform && "$tool" init -backend=false -input=false >/dev/null && "$tool" providers lock \
+                -platform=linux_amd64 -platform=linux_arm64 \
+                -platform=darwin_amd64 -platform=darwin_arm64 \
+                -platform=windows_amd64)
+              cp "$dir/.terraform.lock.hcl" "$locks/$dir/$tool.hcl"
+            done
+            python3 .github/scripts/merge-lock.py "$locks/$dir/terraform.hcl" "$locks/$dir/tofu.hcl" "$dir/.terraform.lock.hcl"
           done
+
+      - name: Check that both tools accept the lock files unchanged
+        run: |
+          for dir in proxmox vcenter esxi workstation libvirt virtualbox; do
+            for tool in terraform tofu; do
+              echo "== $dir ($tool)"
+              (cd "$dir" && rm -rf .terraform && "$tool" init -lockfile=readonly -backend=false -input=false -no-color | tail -n 1)
+            done
+            rm -rf "$dir/.terraform"
+          done
+          git diff --stat
 
       - name: Commit the lock files
         run: |
