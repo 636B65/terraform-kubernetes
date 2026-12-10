@@ -3,7 +3,7 @@
 
 provider "registry.opentofu.org/hashicorp/local" {
   version     = "2.9.1"
-  constraints = "~> 2.5"
+  constraints = "2.9.1"
   hashes = [
     "h1:0h5XUt+skYQCSCf+BHzPWHwaqVqo0I+6fasc7/9fP2Y=",
     "h1:5Y/Fp+WG8q5OO7fbf832bKjGJtKwrUmo0dK3e87ByVM=",
@@ -40,7 +40,7 @@ provider "registry.opentofu.org/hashicorp/local" {
 
 provider "registry.opentofu.org/josenk/esxi" {
   version     = "1.10.3"
-  constraints = "~> 1.10"
+  constraints = "1.10.3"
   hashes = [
     "h1:F3dqxP0JWmF/gYIpSLxxMSgd5LJIFRqL1CxWIcnFFJo=",
     "h1:GGnqDN4hquQQcLKX3JtJXEQj6B+rsCHOUEsIKaaRco0=",

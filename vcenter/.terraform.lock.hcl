@@ -3,7 +3,7 @@
 
 provider "registry.opentofu.org/hashicorp/local" {
   version     = "2.9.1"
-  constraints = "~> 2.5"
+  constraints = "2.9.1"
   hashes = [
     "h1:0h5XUt+skYQCSCf+BHzPWHwaqVqo0I+6fasc7/9fP2Y=",
     "h1:5Y/Fp+WG8q5OO7fbf832bKjGJtKwrUmo0dK3e87ByVM=",
@@ -40,7 +40,7 @@ provider "registry.opentofu.org/hashicorp/local" {
 
 provider "registry.opentofu.org/vmware/vsphere" {
   version     = "2.18.0"
-  constraints = "~> 2.15"
+  constraints = "2.18.0"
   hashes = [
     "h1:76G5UsNLtrqam/h/R3F4/92k/EaiQDTxN0JBx4KTYA4=",
     "h1:CZ21958C4bfNiNKEnziVPE+YMHtJF3FB4sBb8IwZniQ=",

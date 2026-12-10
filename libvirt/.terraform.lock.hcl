@@ -3,7 +3,7 @@
 
 provider "registry.opentofu.org/dmacvicar/libvirt" {
   version     = "0.9.9"
-  constraints = "~> 0.9.9"
+  constraints = "0.9.9"
   hashes = [
     "h1:+CKEhCYhb15CtGeCxEsVHIl6HCgKDcmXOb5onqNkMWU=",
     "h1:/IKNCER/c6eunyd76PDjYjw8HpIPULJGpbi1xvmoGO0=",
@@ -36,7 +36,7 @@ provider "registry.opentofu.org/dmacvicar/libvirt" {
 
 provider "registry.opentofu.org/hashicorp/local" {
   version     = "2.9.1"
-  constraints = "~> 2.5"
+  constraints = "2.9.1"
   hashes = [
     "h1:0h5XUt+skYQCSCf+BHzPWHwaqVqo0I+6fasc7/9fP2Y=",
     "h1:5Y/Fp+WG8q5OO7fbf832bKjGJtKwrUmo0dK3e87ByVM=",
