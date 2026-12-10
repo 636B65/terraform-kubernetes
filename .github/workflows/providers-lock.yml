@@ -9,7 +9,7 @@ name: Update provider lock files
 # updates the lock files of its own pull requests. (Commits pushed with
 # GITHUB_TOKEN do not start other workflows.)
 # versions.tf pins every provider to an exact version, so OpenTofu and
-# Terraform install the same ones; init runs without -upgrade.
+# Terraform install the same ones, and init -upgrade can only select those.
 
 on:
   push:
@@ -52,7 +52,7 @@ jobs:
         run: |
           for dir in proxmox vcenter esxi workstation libvirt virtualbox; do
             echo "== $dir"
-            (cd "$dir" && rm -rf .terraform && tofu init -backend=false -input=false >/dev/null && tofu providers lock \
+            (cd "$dir" && rm -rf .terraform && tofu init -upgrade -backend=false -input=false >/dev/null && tofu providers lock \
               -platform=linux_amd64 -platform=linux_arm64 \
               -platform=darwin_amd64 -platform=darwin_arm64 \
               -platform=windows_amd64)
