@@ -22,6 +22,22 @@ step "Install QEMU and libvirt"
 # Rebuilding the man page index makes apt slow on CI runners.
 sudo rm -f /var/lib/man-db/auto-update
 sudo timeout 300 apt-get update -q
+# Some GitHub-hosted runners come up without their Ubuntu archive sources
+# (apt then reads only packages.microsoft.com and finds no QEMU). Add the
+# archive for this release when apt knows no Ubuntu origin.
+if ! apt-cache policy | grep -q 'o=Ubuntu,'; then
+  # shellcheck source=/dev/null
+  . /etc/os-release
+  echo "Warning: no Ubuntu archive in the apt sources; adding archive.ubuntu.com for $VERSION_CODENAME." >&2
+  sudo tee /etc/apt/sources.list.d/e2e-ubuntu-archive.sources >/dev/null <<SOURCES
+Types: deb
+URIs: http://archive.ubuntu.com/ubuntu
+Suites: $VERSION_CODENAME $VERSION_CODENAME-updates $VERSION_CODENAME-security
+Components: main universe
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+SOURCES
+  sudo timeout 300 apt-get update -q
+fi
 sudo DEBIAN_FRONTEND=noninteractive timeout 900 apt-get install -y -q --no-install-recommends \
   qemu-system-x86 qemu-utils libvirt-daemon-system libvirt-clients
 

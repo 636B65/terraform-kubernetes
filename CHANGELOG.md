@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   that changed a `versions.tf`. Providers now stay at their locked versions and
   only get the missing checksums.
 
+### Fixed
+- End-to-end test: the host preparation adds the Ubuntu archive to apt when the
+  runner has none configured (a GitHub-hosted runner came up with only
+  packages.microsoft.com, so QEMU and libvirt could not be installed).
+
 ## [0.12.5] - 2026-12-08
 
 ### Changed
