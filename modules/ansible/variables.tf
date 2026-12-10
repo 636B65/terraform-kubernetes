@@ -95,7 +95,7 @@ variable "offline" {
 }
 
 variable "offline_bundle" {
-  description = "Path of the offline bundle archive on the machine running Terraform."
+  description = "Path of the offline bundle archive on the machine running OpenTofu or Terraform."
   type        = string
 }
 

@@ -7,9 +7,10 @@ affect VMs and clusters that already exist.
 ## Every upgrade
 
 1. Read the sections below for every version between yours and the target.
-2. Pull the new version and run `terraform init -upgrade` in your platform
-   directory.
-3. **Run `terraform plan` and read it before `apply`.** Look for
+2. Pull the new version and run `tofu init` (or `terraform init`) in your
+   platform directory. Without `-upgrade`: the committed `.terraform.lock.hcl`
+   sets the provider versions of the release.
+3. **Run `tofu plan` and read it before `apply`.** Look for
    `must be replaced` and `destroy` on VMs (`terraform_data.vm`,
    `*_virtual_machine`, `*_vm`, `libvirt_domain`, `esxi_guest`). A replaced VM
    is a new, empty machine.
@@ -33,6 +34,32 @@ VirtualBox and Workstation, upgrading across one of these versions replaces
 the VMs. To keep a cluster there, stay on the version you have, or rebuild it
 deliberately: back up what you need (`etcd_backup_command`, your workloads),
 apply, and run the playbook on the new VMs.
+
+## 0.12.x → 0.13.0
+
+- No change to resources, the rendered cloud-init or the inventory. The
+  default `ansible_role_version` stays v3.9.3.
+- OpenTofu (`tofu`, 1.13) is the default tool of the documentation, the
+  offline kit and the tests. Terraform keeps working: the lock files hold the
+  checksums for both. With Terraform, `terraform init` removes the
+  `registry.opentofu.org` entries from `.terraform.lock.hcl` in your working
+  copy; do not commit that, and restore the file
+  (`git checkout -- .terraform.lock.hcl`) before you pull a new version.
+- **Moving a deployment from Terraform to OpenTofu** works on the same state
+  (tested by the `upgrade` end-to-end scenario: the previous release deployed
+  with Terraform 1.17, this one applied with OpenTofu 1.13):
+  1. Back up the state (`terraform.tfstate` or your backend's) and make sure
+     `terraform plan` shows no changes.
+  2. [Install OpenTofu](https://opentofu.org/docs/intro/install/) 1.13.
+  3. In the platform directory: `tofu init`, then `tofu plan`. It must show
+     no changes (OpenTofu reads the Terraform state and maps the providers to
+     `registry.opentofu.org`).
+  4. `tofu apply` writes the state with OpenTofu. From then on use `tofu`
+     only; to go back to Terraform, restore the backup from step 1.
+- Offline: build the kit again (`scripts/prepare-offline.sh`). It bundles
+  OpenTofu now, from its GitHub release; set `KIT_TOOL=terraform` to bundle
+  Terraform as before. `install.sh` and `install.ps1` install whichever the
+  kit has.
 
 ## 0.12.4 → 0.12.5
 

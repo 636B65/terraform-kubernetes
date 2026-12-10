@@ -212,7 +212,7 @@ jobs:
           echo "TOOL=tofu" >> "$GITHUB_ENV"
           export TOOL=tofu
           for try in 1 2 3 4; do
-            tofu init -input=false -upgrade && break
+            tofu init -input=false && break
             [[ $try -lt 4 ]] || exit 1
             sleep $((try * 20))
           done

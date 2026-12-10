@@ -6,6 +6,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-10
+
+### Changed
+- OpenTofu (`tofu`, 1.13) is the default tool: the README, `UPGRADING.md`,
+  the output and variable descriptions, the offline kit and the end-to-end
+  tests use it. Terraform still works and CI still validates and tests every
+  platform and module with both, and runs the Workstation test with both.
+- The `.terraform.lock.hcl` files hold the checksums of both registries
+  (`registry.opentofu.org` and `registry.terraform.io`), so OpenTofu installs
+  the same pinned provider versions as Terraform instead of the newest ones its
+  constraints allow. The provider lock workflow locks with both tools, merges
+  the results (`.github/scripts/merge-lock.py`) and checks that OpenTofu
+  accepts them with `-lockfile=readonly` and that Terraform keeps its versions.
+- Offline kit: `scripts/prepare-offline.sh` bundles OpenTofu from its GitHub
+  release (checked against `tofu_<version>_SHA256SUMS`; `TOFU_VERSION`, default
+  the local `tofu`) and builds the providers mirror and the bundle variables
+  with `tofu`. `KIT_TOOL=terraform` bundles Terraform as before. `install.sh`
+  and `install.ps1` install whichever the kit has. The offline-kit workflow
+  tests an OpenTofu kit on every distribution and Windows, and a Terraform kit
+  on Debian.
+- End-to-end tests run with OpenTofu. The `upgrade` scenario deploys the
+  previous release with Terraform and upgrades it with OpenTofu on the same
+  state (the migration in `UPGRADING.md`).
+- `UPGRADING.md`: run `init` without `-upgrade` on every upgrade, so the
+  committed lock files set the provider versions.
+
 ### Security
 - HashiCorp's CI breach (HCSEC-2026-64, 2026-12-05), in which release-signing
   credentials may have been stolen: CI installs the exact Terraform CLI 1.17.3
@@ -14,8 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (the `hashicorp/local` and `hashicorp/http` providers and the
   `hashicorp/setup-terraform` action) until HashiCorp confirms the rotation.
   The committed `.terraform.lock.hcl` files already pin every provider by hash
-  to a version locked before the breach; do not run `terraform init -upgrade`
-  until then.
+  to a version locked before the breach; do not run `init -upgrade` until
+  then.
 - The provider lock workflow no longer runs `terraform init -upgrade`: it kept
   every provider at the newest version its constraint allowed, on every branch
   that changed a `versions.tf`. Providers now stay at their locked versions and

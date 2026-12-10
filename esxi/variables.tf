@@ -155,7 +155,7 @@ variable "extra_packages" {
 # ---------------------------------------------------------------------------
 
 variable "run_ansible" {
-  description = "Run ansible-role-kubernetes against the VMs after they are created. Requires ansible-playbook and git on the machine running Terraform (Linux, macOS or WSL). The inventory is generated either way."
+  description = "Run ansible-role-kubernetes against the VMs after they are created. Requires ansible-playbook and git on the machine running OpenTofu or Terraform (Linux, macOS or WSL). The inventory is generated either way."
   type        = bool
   default     = false
 }
@@ -266,7 +266,7 @@ variable "ntp_servers" {
 }
 
 variable "offline_bundle" {
-  description = "Path of the offline bundle archive (a .tar of /opt/kubernetes-offline) on the machine running Terraform: written by stage_offline_bundle, read by offline = true."
+  description = "Path of the offline bundle archive (a .tar of /opt/kubernetes-offline) on the machine running OpenTofu or Terraform: written by stage_offline_bundle, read by offline = true."
   type        = string
   default     = null
 }

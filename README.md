@@ -690,7 +690,10 @@ platform directory (with checksums for Linux, macOS and Windows, for both
 OpenTofu and Terraform). Dependabot
 proposes provider and GitHub Actions updates; after changing a version
 constraint by hand, run the *Update provider lock files* workflow
-(`.github/workflows/providers-lock.yml`) on your branch.
+(`.github/workflows/providers-lock.yml`) on your branch. It locks with both
+OpenTofu and Terraform and merges the results. If a Dependabot provider update
+loses the `registry.opentofu.org` entries (the OpenTofu `init` in CI fails
+with `-lockfile=readonly`), run the workflow on the Dependabot branch.
 
 ## Versioning and releases
 

@@ -40,7 +40,7 @@ output "ansible_command" {
 }
 
 output "kubeconfig" {
-  description = "Admin kubeconfig fetched after run_ansible: export KUBECONFIG=$(terraform output -raw kubeconfig)."
+  description = "Admin kubeconfig fetched after run_ansible: export KUBECONFIG=$(tofu output -raw kubeconfig)."
   value       = module.ansible.kubeconfig
 }
 
