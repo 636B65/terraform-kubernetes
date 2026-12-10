@@ -150,8 +150,21 @@ for platform in "${platform_list[@]}"; do
   fi
   echo "== Providers for $platform ($targets, $tool)"
   # The local modules must be installed before the providers can be listed.
-  (cd "$repo_root/$platform" && "$tool" get >/dev/null \
-    && "$tool" providers mirror "${target_args[@]}" "$out/terraform-providers")
+  if [[ "$tool" == tofu ]]; then
+    (cd "$repo_root/$platform" && tofu get >/dev/null \
+      && tofu providers mirror "${target_args[@]}" "$out/terraform-providers")
+  else
+    # The lock file holds the OpenTofu checksums; Terraform needs its own
+    # entries (same versions, pinned in versions.tf) for the mirror. The
+    # committed file is restored afterwards.
+    lock="$repo_root/$platform/.terraform.lock.hcl"
+    cp "$lock" "$out/.lock.hcl"
+    status=0
+    (cd "$repo_root/$platform" && terraform init -backend=false -input=false >/dev/null \
+      && terraform providers mirror "${target_args[@]}" "$out/terraform-providers") || status=$?
+    mv "$out/.lock.hcl" "$lock"
+    [[ "$status" == 0 ]] || exit "$status"
+  fi
 done
 
 sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | awk '{ print $1 }'; }
