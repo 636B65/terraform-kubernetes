@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-12
+
+### Fixed
+- Default `ansible_role_version` is `v3.9.4`: the role pulls the control-plane
+  images with retries before `kubeadm init` and the control-plane
+  `kubeadm join`. The nightly end-to-end test failed when registry.k8s.io
+  answered 429 Too Many Requests during `kubeadm init`.
+
 ## [0.13.0] - 2026-12-10
 
 ### Changed

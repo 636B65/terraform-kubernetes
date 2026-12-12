@@ -35,6 +35,13 @@ the VMs. To keep a cluster there, stay on the version you have, or rebuild it
 deliberately: back up what you need (`etcd_backup_command`, your workloads),
 apply, and run the playbook on the new VMs.
 
+## 0.13.0 → 0.13.1
+
+- No change to resources, the rendered cloud-init or the inventory.
+- With `run_ansible = true`, the new default `ansible_role_version` (v3.9.4)
+  runs the playbook again on `apply`; on an existing cluster it changes
+  nothing (the image pulls only run for nodes that are not initialized yet).
+
 ## 0.12.x → 0.13.0
 
 - No change to resources, the rendered cloud-init or the inventory. The
