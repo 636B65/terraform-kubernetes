@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-15
+
+### Fixed
+
+- Continue starting Workstation clones when no expandable disk is found.
+  Disk discovery now warns as intended instead of exiting under pipefail.
+
 ## [0.14.0] - 2026-12-15
 
 ### Changed
