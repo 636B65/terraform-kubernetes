@@ -86,6 +86,9 @@ jobs:
             ansible-playbook -i inventory.yml --syntax-check "$playbook"
           done
 
+      - name: Test cloud-init completion guard
+        run: ansible-playbook -i localhost, tests/cloud-init-status.yml
+
   test:
     name: Test ${{ matrix.module }} (${{ matrix.tool }})
     runs-on: ubuntu-latest

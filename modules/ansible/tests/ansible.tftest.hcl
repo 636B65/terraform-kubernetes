@@ -260,3 +260,20 @@ run "dry_run_fetches_no_kubeconfig" {
     error_message = "A dry run has no kubeconfig."
   }
 }
+
+
+run "default_ssh_identities" {
+  command = plan
+
+  variables {
+    password = null
+  }
+
+  assert {
+    condition = (
+      !contains(keys(yamldecode(local_sensitive_file.inventory.content).all.vars), "ansible_password") &&
+      !contains(keys(yamldecode(local_sensitive_file.inventory.content).all.vars), "ansible_ssh_private_key_file")
+    )
+    error_message = "Do not inject a password or key path when relying on SSH default identities or the agent."
+  }
+}

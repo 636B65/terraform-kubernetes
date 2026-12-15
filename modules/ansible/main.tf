@@ -25,9 +25,9 @@ locals {
       ansible_become          = true
       ansible_ssh_common_args = "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
     },
-    var.ssh_private_key_file == null
-    ? { ansible_password = var.password }
-    : { ansible_ssh_private_key_file = pathexpand(var.ssh_private_key_file) },
+    var.ssh_private_key_file != null
+    ? { ansible_ssh_private_key_file = pathexpand(var.ssh_private_key_file) }
+    : var.password == null ? {} : { ansible_password = var.password },
   )
 
   # Unset (null) values are left out so the role defaults apply. The

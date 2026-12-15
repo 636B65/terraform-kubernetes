@@ -109,9 +109,16 @@ variable "vm_username" {
 }
 
 variable "vm_password" {
-  description = "Password for the user. Also used for SSH login."
+  description = "Required when SSH password authentication is enabled. Ignored in key-only mode."
   type        = string
   sensitive   = true
+  default     = null
+}
+
+variable "ssh_password_auth" {
+  description = "Allow SSH password authentication. null enables it only when no SSH public keys are supplied."
+  type        = bool
+  default     = null
 }
 
 variable "ssh_public_keys" {
@@ -161,7 +168,7 @@ variable "run_ansible" {
 }
 
 variable "ansible_ssh_private_key_file" {
-  description = "Private key Ansible uses for SSH (its public key must be in ssh_public_keys). null = use vm_password, which requires sshpass."
+  description = "Private key Ansible uses for SSH (its public key must be in ssh_public_keys). null = use default SSH identities or agent in key-only mode, otherwise use vm_password (requires sshpass)."
   type        = string
   default     = null
 }

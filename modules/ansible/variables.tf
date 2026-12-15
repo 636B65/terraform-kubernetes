@@ -22,7 +22,7 @@ variable "username" {
 }
 
 variable "password" {
-  description = "Used for SSH (requires sshpass) when no private key file is given."
+  description = "Optional SSH password (requires sshpass) when no private key file is given. null uses default SSH identities or agent."
   type        = string
   sensitive   = true
 }

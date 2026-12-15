@@ -46,6 +46,13 @@ variable "username" {
 variable "password" {
   type      = string
   sensitive = true
+  default   = null
+}
+
+variable "ssh_password_auth" {
+  description = "Enable SSH password login. By default, SSH keys, when configured, are used exclusively."
+  type        = bool
+  default     = null
 }
 
 variable "ssh_public_keys" {

@@ -1,0 +1,13 @@
+---
+- name: Wait for cloud-init to finish
+  ansible.builtin.command: cloud-init status --wait --long
+  register: cloud_init_status
+  changed_when: false
+  failed_when: cloud_init_status.rc not in [0, 2]
+
+- name: Report recoverable cloud-init errors
+  ansible.builtin.debug:
+    msg: >-
+      Cloud-init completed with recoverable errors on {{ inventory_hostname }}.
+      Run cloud-init status --long on that VM to inspect them.
+  when: cloud_init_status.rc == 2

@@ -45,8 +45,14 @@ run "single_nic_online" {
   }
 
   assert {
-    condition     = yamldecode(output.user_data["kube-cp01"]).ssh_pwauth && yamldecode(output.user_data["kube-cp01"]).users[0].ssh_authorized_keys == ["ssh-ed25519 AAAA test"]
-    error_message = "SSH password login and the public keys must be set."
+    condition = (
+      yamldecode(output.user_data["kube-cp01"]).ssh_pwauth == false &&
+      yamldecode(output.user_data["kube-cp01"]).users[0].lock_passwd &&
+      tolist(yamldecode(output.user_data["kube-cp01"]).users[0].ssh_authorized_keys) == var.ssh_public_keys &&
+      !contains(keys(yamldecode(output.user_data["kube-cp01"]).users[0]), "plain_text_passwd") &&
+      !contains(keys(yamldecode(output.user_data["kube-cp01"])), "chpasswd")
+    )
+    error_message = "Keys should disable password login and omit the existing password from cloud-init."
   }
 
   assert {
@@ -149,4 +155,61 @@ run "offline_with_mirror" {
     condition     = yamldecode(output.user_data["kube-cp01"]).runcmd[0] == ["systemctl", "enable", "--now", "ssh"]
     error_message = "With a mirror, the sources are not disabled."
   }
+}
+
+
+run "password_opt_in_with_keys" {
+  command = plan
+
+  variables {
+    ssh_password_auth = true
+  }
+
+  assert {
+    condition = (
+      yamldecode(output.user_data["kube-cp01"]).ssh_pwauth &&
+      !yamldecode(output.user_data["kube-cp01"]).users[0].lock_passwd &&
+      yamldecode(output.user_data["kube-cp01"]).users[0].plain_text_passwd == "secret" &&
+      length(yamldecode(output.user_data["kube-cp01"]).users[0].ssh_authorized_keys) == 1
+    )
+    error_message = "An explicit opt-in should keep both methods of authentication."
+  }
+}
+
+run "password_only" {
+  command = plan
+
+  variables {
+    ssh_public_keys = []
+  }
+
+  assert {
+    condition = (
+      yamldecode(output.user_data["kube-cp01"]).ssh_pwauth &&
+      yamldecode(output.user_data["kube-cp01"]).users[0].plain_text_passwd == "secret"
+    )
+    error_message = "Existing deployments with no keys can continue using their configured password."
+  }
+}
+
+run "cannot_enable_password_without_one" {
+  command = plan
+
+  variables {
+    password          = null
+    ssh_password_auth = true
+  }
+
+  expect_failures = [output.user_data]
+}
+
+run "cannot_set_key_only_without_keys" {
+  command = plan
+
+  variables {
+    ssh_public_keys   = []
+    ssh_password_auth = false
+  }
+
+  expect_failures = [output.user_data]
 }

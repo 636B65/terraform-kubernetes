@@ -27,10 +27,12 @@ gateway          = "192.168.122.1" # the default libvirt network uses .1
 dns_servers      = ["192.168.122.1", "1.1.1.1"]
 dns_domain       = "lab.local"
 
-# --- Login (SSH is always enabled with password) ----------------------
+# --- Login -----------------------------------------------------------
 vm_username     = "ubuntu"
-vm_password     = "ChangeMe123!"
 ssh_public_keys = [] # e.g. ["ssh-ed25519 AAAA... user@host"]
+# SSH keys disable password authentication by default. If not using keys,
+# supply a strong vm_password (e.g. via TF_VAR_vm_password).
+# ssh_password_auth = true # opt in to password authentication alongside keys
 
 # --- Size (default for all VMs) ---------------------------------------
 cpu       = 2
@@ -41,8 +43,9 @@ disk_gb   = 60
 # The inventory is always written to .ansible/inventory.yml. Set run_ansible =
 # true to install the role and run it right after the VMs are created.
 run_ansible                     = false
-# Key for Ansible (its public key must be in ssh_public_keys). Without it the
-# password is used, which requires sshpass.
+# Key for Ansible (its public key must be in ssh_public_keys). If unset,
+# Ansible uses an enabled password (requires sshpass), or SSH's default
+# identities or agent in key-only mode.
 # ansible_ssh_private_key_file  = "~/.ssh/id_ed25519"
 ansible_role_version            = "v3.9.4"
 kubernetes_api_vip              = "192.168.122.100" # free IP, not used by any VM
