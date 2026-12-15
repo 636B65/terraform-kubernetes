@@ -48,7 +48,7 @@ run "single_nic_online" {
     condition = (
       yamldecode(output.user_data["kube-cp01"]).ssh_pwauth == false &&
       yamldecode(output.user_data["kube-cp01"]).users[0].lock_passwd &&
-      tolist(yamldecode(output.user_data["kube-cp01"]).users[0].ssh_authorized_keys) == var.ssh_public_keys &&
+      tolist(yamldecode(output.user_data["kube-cp01"]).users[0].ssh_authorized_keys) == tolist(var.ssh_public_keys) &&
       !contains(keys(yamldecode(output.user_data["kube-cp01"]).users[0]), "plain_text_passwd") &&
       !contains(keys(yamldecode(output.user_data["kube-cp01"])), "chpasswd")
     )
