@@ -1,6 +1,8 @@
 # Generated from shared/common.tf.tmpl by scripts/sync-common.sh; edit that file instead.
 
 locals {
+  ssh_password_auth = coalesce(var.ssh_password_auth, length(var.ssh_public_keys) == 0)
+
   vms = {
     for name, vm in var.vms : name => {
       ip           = vm.ip
@@ -45,7 +47,8 @@ module "cloud_init" {
   dns_servers             = var.dns_servers
   dns_domain              = var.dns_domain
   username                = var.vm_username
-  password                = var.vm_password
+  password                = local.ssh_password_auth ? var.vm_password : null
+  ssh_password_auth       = local.ssh_password_auth
   ssh_public_keys         = var.ssh_public_keys
   timezone                = var.timezone
   extra_packages          = concat(local.platform_packages, var.extra_packages)

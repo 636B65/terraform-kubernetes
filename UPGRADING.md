@@ -35,6 +35,16 @@ the VMs. To keep a cluster there, stay on the version you have, or rebuild it
 deliberately: back up what you need (`etcd_backup_command`, your workloads),
 apply, and run the playbook on the new VMs.
 
+### Moving to key-only SSH
+
+New VM configurations with `ssh_public_keys` now default to key-only login.
+If you rely on password login as well, set `ssh_password_auth = true` before
+planning to retain the previous configuration. Otherwise check that Ansible
+can find the private key (or set `ansible_ssh_private_key_file`) and review the
+plan: the user-data change can replace existing Workstation and VirtualBox VMs.
+For guests that are not recreated, update SSH settings on the guest separately.
+Rotate previously stored passwords and handle old state backups securely.
+
 ## 0.13.0 → 0.13.1
 
 - No change to resources, the rendered cloud-init or the inventory.

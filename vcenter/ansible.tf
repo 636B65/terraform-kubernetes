@@ -9,7 +9,7 @@ module "ansible" {
   output_dir           = "${path.module}/.ansible"
   run                  = var.run_ansible
   username             = var.vm_username
-  password             = var.vm_password
+  password             = local.ssh_password_auth ? var.vm_password : null
   ssh_private_key_file = var.ansible_ssh_private_key_file
   role_source          = var.ansible_role_source
   role_version         = var.ansible_role_version

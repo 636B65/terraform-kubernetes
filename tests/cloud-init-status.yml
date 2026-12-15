@@ -1,0 +1,64 @@
+---
+- name: Test cloud-init completion without provisioning a VM
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Create a directory for the mock command
+      ansible.builtin.tempfile:
+        state: directory
+      register: mock_dir
+
+    - name: Test cloud-init exit status handling
+      environment:
+        PATH: "{{ mock_dir.path }}:/usr/bin:/bin"
+      block:
+        - name: Install a mock cloud-init command
+          ansible.builtin.copy:
+            dest: "{{ mock_dir.path }}/cloud-init"
+            mode: "0700"
+            content: |
+              #!/bin/sh
+              test "$*" = "status --wait --long" || exit 99
+              exit "$MOCK_CLOUD_INIT_RC"
+
+        - name: Accept a clean run
+          ansible.builtin.include_tasks:
+            file: ../ansible/tasks/wait-for-cloud-init.yml
+            apply:
+              environment:
+                PATH: "{{ mock_dir.path }}:/usr/bin:/bin"
+                MOCK_CLOUD_INIT_RC: "0"
+
+        - name: Continue after a recoverable cloud-init error
+          ansible.builtin.include_tasks:
+            file: ../ansible/tasks/wait-for-cloud-init.yml
+            apply:
+              environment:
+                PATH: "{{ mock_dir.path }}:/usr/bin:/bin"
+                MOCK_CLOUD_INIT_RC: "2"
+
+        - name: Verify that an unrecoverable error stops the play
+          block:
+            - name: Run cloud-init guard with a fatal error
+              ansible.builtin.include_tasks:
+                file: ../ansible/tasks/wait-for-cloud-init.yml
+                apply:
+                  environment:
+                    PATH: "{{ mock_dir.path }}:/usr/bin:/bin"
+                    MOCK_CLOUD_INIT_RC: "1"
+
+            - name: Fail if that status was accepted
+              ansible.builtin.fail:
+                msg: The guard accepted an unrecoverable cloud-init error
+          rescue:
+            - name: Require failure from the production cloud-init guard itself
+              ansible.builtin.assert:
+                that:
+                  - ansible_failed_task.name == "Wait for cloud-init to finish"
+                  - ansible_failed_result.rc == 1
+      always:
+        - name: Remove the mock command
+          ansible.builtin.file:
+            path: "{{ mock_dir.path }}"
+            state: absent

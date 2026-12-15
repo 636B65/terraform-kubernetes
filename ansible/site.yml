@@ -4,16 +4,15 @@
 
 - name: Wait for the VMs to finish cloud-init
   hosts: k8s_control_plane:k8s_workers
+  any_errors_fatal: true
   gather_facts: false
   tasks:
     - name: Wait for SSH
       ansible.builtin.wait_for_connection:
         timeout: 600
 
-    - name: Wait for cloud-init to finish
-      ansible.builtin.command: cloud-init status --wait
-      changed_when: false
-      failed_when: false
+    - name: Check that cloud-init completed before configuring the cluster
+      ansible.builtin.import_tasks: tasks/wait-for-cloud-init.yml
 
 - name: Install the offline bundle
   hosts: k8s_control_plane:k8s_workers

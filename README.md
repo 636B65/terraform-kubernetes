@@ -22,7 +22,7 @@ All platforms use the official Ubuntu **cloud image** and **cloud-init**
 
 - **IP address**, prefix, gateway, DNS and hostname per VM
 - **User and password** (the user gets sudo)
-- **SSH enabled** with password login (plus optional public keys)
+- **SSH enabled**, using public keys without a VM password when keys are supplied
 - **CPU, memory and disk** – globally or per VM
 
 Optionally, OpenTofu also installs Kubernetes on the VMs with
@@ -70,7 +70,8 @@ see [UPGRADING.md](UPGRADING.md#012x--0130).
 | `dns_servers`      | DNS servers                                        | `["1.1.1.1","8.8.8.8"]` |
 | `dns_domain`       | Search domain                                      | `""`                    |
 | `vm_username`      | User                                               | `ubuntu`                |
-| `vm_password`      | Password (also used for SSH)                       | *(required)*            |
+| `vm_password`      | Required only when password login is enabled       | `null`                  |
+| `ssh_password_auth` | Allow password login alongside keys                | `null` (only when no keys are set) |
 | `ssh_public_keys`  | Public SSH keys                                    | `[]`                    |
 | `cpu`              | vCPUs per VM                                       | `2`                     |
 | `memory_mb`        | Memory per VM (MB)                                 | `4096`                  |
@@ -88,11 +89,15 @@ vms = {
 }
 ```
 
-The password can also be passed as an environment variable instead of in the file:
-`export TF_VAR_vm_password='...'`.
+Set `ssh_public_keys` for key-only login. New guests rendered in this mode
+disable password authentication, lock the guest password, and omit it from
+cloud-init and the generated Ansible inventory. To use passwords without keys,
+set a strong `vm_password` (or `TF_VAR_vm_password`). To keep password login
+alongside keys, set `ssh_password_auth = true` explicitly.
 
-> The password ends up in plain text in the cloud-init data and in the
-> OpenTofu state. Protect the state file and prefer SSH keys in production.
+> Password login stores the password as plain text in cloud-init and may
+> store it in OpenTofu state. Protect the state file. Switching to key-only
+> login does not remove passwords from old state versions or change existing guests.
 
 ## Networking: IPv6, a second NIC and VLANs
 
@@ -343,7 +348,7 @@ ansible_extra_vars              = { kubernetes_observability_enabled = true }
 | Variable                          | Description                                              | Default       |
 |-----------------------------------|----------------------------------------------------------|---------------|
 | `run_ansible`                     | Run the role after the VMs are created                   | `false`       |
-| `ansible_ssh_private_key_file`    | SSH key for Ansible; `null` = use `vm_password` (needs `sshpass`) | `null` |
+| `ansible_ssh_private_key_file`    | SSH key for Ansible; `null` uses normal SSH key lookup in key-only mode, or `vm_password` (needs `sshpass`) in password mode | `null` |
 | `ansible_role_source`             | Git URL of the role                                      | GitHub repo   |
 | `ansible_role_version`            | Tag, branch or commit of the role                        | `v3.9.4`      |
 | `kubernetes_api_vip`              | Kubernetes API virtual IP (required with `run_ansible`)  | `null`        |
@@ -365,7 +370,7 @@ ansible-galaxy role install --force -r requirements.yml -p roles
 ANSIBLE_ROLES_PATH=roles ansible-playbook -i inventory.yml ../../ansible/site.yml
 ```
 
-> The inventory contains `vm_password` (when no SSH key is set) and the
+> The inventory contains `vm_password` when password login is enabled and no Ansible private key is set, and the
 > Keepalived password. It is written with mode `0600` and ignored by git.
 
 ### kubeconfig

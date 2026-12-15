@@ -45,16 +45,18 @@ locals {
     }
   }
 
+  ssh_password_auth = coalesce(var.ssh_password_auth, length(var.ssh_public_keys) == 0)
+
   user = merge(
     {
-      name              = var.username
-      gecos             = var.username
-      groups            = ["adm", "sudo"]
-      shell             = "/bin/bash"
-      sudo              = "ALL=(ALL) NOPASSWD:ALL"
-      lock_passwd       = false
-      plain_text_passwd = var.password
+      name        = var.username
+      gecos       = var.username
+      groups      = ["adm", "sudo"]
+      shell       = "/bin/bash"
+      sudo        = "ALL=(ALL) NOPASSWD:ALL"
+      lock_passwd = !local.ssh_password_auth
     },
+    local.ssh_password_auth ? { plain_text_passwd = var.password } : {},
     length(var.ssh_public_keys) == 0 ? {} : { ssh_authorized_keys = var.ssh_public_keys },
   )
 
@@ -86,17 +88,15 @@ locals {
   ] : []
 
   user_data = {
-    for name, vm in var.vms : name => join("\n", ["#cloud-config", local.optional_sections, yamlencode({
+    for name, vm in var.vms : name => join("\n", ["#cloud-config", local.optional_sections, yamlencode(merge({
       hostname         = name
       fqdn             = var.dns_domain == "" ? name : "${name}.${var.dns_domain}"
       manage_etc_hosts = true
       timezone         = var.timezone
 
-      # SSH: password login enabled, root disabled, service enabled.
-      ssh_pwauth   = true
+      ssh_pwauth   = local.ssh_password_auth
       disable_root = true
       users        = [local.user]
-      chpasswd     = { expire = false }
 
       runcmd = concat(local.disable_sources, [
         ["systemctl", "enable", "--now", "ssh"],
@@ -115,7 +115,7 @@ locals {
         timeout   = 30
         condition = "! ip -4 -o addr show | grep -q ' ${vm.ip}/'"
       }
-    })])
+    }, local.ssh_password_auth ? { chpasswd = { expire = false } } : {}))])
   }
 
   meta_data = {
