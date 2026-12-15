@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-15
+
+### Changed
+
+- SSH now defaults to key-only login when public keys are supplied.
+  Set `ssh_password_auth = true` to keep password login. Review the plan
+  before applying. Changed user data can replace Workstation and VirtualBox
+  VMs. See [UPGRADING.md](UPGRADING.md) for migration steps.
+
+### Fixed
+
+- Check cloud-init status before continuing with Ansible provisioning.
+
 ## [0.13.1] - 2026-12-12
 
 ### Fixed
