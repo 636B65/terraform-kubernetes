@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-16
+
+### Security
+
+- Update the default Ansible role from v3.9.4 to
+  [v3.9.7](https://github.com/636B65/ansible-role-kubernetes/releases/tag/v3.9.7)
+  across all six platforms. This brings upstream security fixes to the
+  optional Traefik, Argo CD and kube-prometheus-stack installations.
+  Kubernetes and Cilium stay at 1.36.7 and 1.20.5.
+
 ## [0.14.1] - 2026-12-15
 
 ### Fixed

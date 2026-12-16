@@ -45,6 +45,15 @@ plan: the user-data change can replace existing Workstation and VirtualBox VMs.
 For guests that are not recreated, update SSH settings on the guest separately.
 Rotate previously stored passwords and handle old state backups securely.
 
+## 0.14.1 → 0.14.2
+
+The default Ansible role is now v3.9.7. If your tfvars explicitly pin
+`ansible_role_version`, update that value to pick up the new charts.
+Review the [role release notes](https://github.com/636B65/ansible-role-kubernetes/releases/tag/v3.9.7)
+before applying, especially for customized Grafana sidecars and Argo CD
+charts with external schema references. Rebuild offline bundles that include
+Traefik or Argo CD. This change does not enable any additional add-ons.
+
 ## 0.13.0 → 0.13.1
 
 - No change to resources, the rendered cloud-init or the inventory.
