@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- ansible-role-kubernetes v3.9.4 -> v3.9.5 ([release notes](https://github.com/636B65/ansible-role-kubernetes/releases/tag/v3.9.5)).
+
 ## [0.14.0] - 2026-12-15
 
 ### Changed
