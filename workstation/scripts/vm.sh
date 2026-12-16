@@ -75,7 +75,11 @@ case "$action" in
       set_vmx ethernet1.address "${MAC2:?}"
     fi
 
-    disk="$(grep -iE '^(scsi|sata|nvme|ide)[0-9]+:0\.fileName *=' "$VM_VMX" | grep -i '\.vmdk' | head -n1 | sed -E 's/.*= *"(.*)".*/\1/')"
+    # No matching disk is a warning, not a failed pipeline under pipefail.
+    disk="$(awk -F'"' '
+      tolower($1) ~ /^[[:space:]]*(scsi|sata|nvme|ide)[0-9]+:0\.filename[[:space:]]*=/ &&
+      tolower($2) ~ /\.vmdk$/ { print $2; exit }
+    ' "$VM_VMX")"
     if [[ -n "$disk" ]]; then
       [[ "$disk" = /* ]] || disk="$(dirname "$VM_VMX")/$disk"
       echo "[$VM_NAME] Expanding disk to ${DISK_GB}GB"

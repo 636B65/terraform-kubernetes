@@ -107,4 +107,11 @@ echo "== apply again uses the existing template"
 "$tool" apply -auto-approve -input=false -no-color >/dev/null
 [[ "$(grep -c '^ovftool' "$log")" == 1 ]] || fail "ovftool ran again for an existing template"
 "$tool" destroy -auto-approve -input=false -no-color >/dev/null
+echo "== a missing disk warns but still starts the VM"
+printf '%s\n' 'displayName = "no-disk"' > "$work/empty.vmx"
+VMRUN="$bin/vmrun" VDISKMANAGER="$bin/vmware-vdiskmanager" TEMPLATE_VMX="$work/empty.vmx" \
+  VM_VMX="$work/nodisk/vm.vmx" VM_NAME=nodisk CPU=1 MEMORY_MB=512 DISK_GB=10 \
+  METADATA_B64=eA== USERDATA_B64=eA== bash scripts/vm.sh create 2>"$work/warnings"
+grep -q 'Warning: no disk found' "$work/warnings" || fail "missing disk warning"
+grep -q "vmrun -T ws start $work/nodisk/vm.vmx nogui" "$log" || fail "missing start"
 echo "OK"
