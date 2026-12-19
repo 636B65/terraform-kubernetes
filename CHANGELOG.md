@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-19
+
+### Changed
+
+- Pin [Ansible role v3.9.8](https://github.com/636B65/ansible-role-kubernetes/releases/tag/v3.9.8)
+  for Kubernetes 1.36.8 and Cilium 1.20.6 across all six platforms.
+- Upgrade the Proxmox provider from 0.125.1 to 0.126.0 and refresh its
+  OpenTofu lock file. See [UPGRADING.md](UPGRADING.md) for compatibility.
+- Update the CodeQL SARIF uploader to 4.39.7.
+
 ## [0.14.2] - 2026-12-16
 
 ### Security

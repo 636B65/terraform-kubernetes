@@ -45,6 +45,17 @@ plan: the user-data change can replace existing Workstation and VirtualBox VMs.
 For guests that are not recreated, update SSH settings on the guest separately.
 Rotate previously stored passwords and handle old state backups securely.
 
+## 0.14.2 → 0.14.3
+
+The role default moves to v3.9.8. Update any explicit role pin in your
+tfvars to use it. Follow the rolling upgrade procedure for existing clusters.
+Rebuild offline kits before upgrading.
+
+[Proxmox provider 0.126.0](https://github.com/bpg/terraform-provider-proxmox/releases/tag/v0.126.0)
+changes the node firewall and cluster options resources. These templates
+do not manage those resources. Review any local extensions using them
+before applying. The VM definitions and cloud-init templates are unchanged.
+
 ## 0.14.1 → 0.14.2
 
 The default Ansible role is now v3.9.7. If your tfvars explicitly pin
