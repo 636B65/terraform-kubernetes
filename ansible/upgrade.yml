@@ -3,6 +3,20 @@
 # ansible_extra_vars), one node at a time, with the upgrade tasks of
 # ansible-role-kubernetes (see its docs/upgrade.md).
 
+# The first controller rolls a new Cilium out to every node, so in offline mode
+# all nodes need the images of the new bundle before the upgrade starts.
+- name: Import the images of the new offline bundle on every node
+  hosts: k8s_control_plane:k8s_workers
+  become: true
+  any_errors_fatal: true
+  gather_facts: true
+  tasks:
+    - name: Import the staged images into containerd
+      ansible.builtin.import_role:
+        name: ansible-role-kubernetes
+        tasks_from: offline_images
+      when: kubernetes_offline_mode | bool
+
 - name: Upgrade Kubernetes one node at a time
   hosts: k8s_control_plane:k8s_workers
   become: true

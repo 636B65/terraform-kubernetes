@@ -13,6 +13,7 @@ image_datastore    = "local"
 snippets_datastore = "local" # must have the "Snippets" content type enabled
 network_bridge     = "vmbr0"
 vm_id_start        = 9101
+# vm_ids           = { "kube-cp04" = 9110 } # IDs for VMs added later
 # ubuntu_image_file_id = "local:iso/ubuntu-26.04-server-cloudimg-amd64.img" # offline: use an uploaded image
 
 # --- Network ---------------------------------------------------------------
@@ -50,7 +51,7 @@ run_ansible                     = false
 # Ansible uses an enabled password (requires sshpass), or SSH's default
 # identities or agent in key-only mode.
 # ansible_ssh_private_key_file  = "~/.ssh/id_ed25519"
-ansible_role_version            = "v3.9.8"
+ansible_role_version            = "v3.9.9"
 kubernetes_api_vip              = "192.168.1.100" # free IP, not used by any VM
 kubernetes_keepalived_auth_pass = "k8s-vip1" # at most 8 characters
 

@@ -46,6 +46,9 @@ case "$action" in
       echo "Error: $VM_VMX already exists." >&2
       exit 1
     fi
+    # OpenTofu does not run destroy for a VM whose create failed, and the next
+    # apply would stop at the half-made VM above.
+    trap 'if (($?)); then echo "[$VM_NAME] Failed; removing the unfinished VM" >&2; bash "$0" destroy >&2 || true; fi' EXIT
     mkdir -p "$(dirname "$VM_VMX")"
 
     echo "[$VM_NAME] Cloning $TEMPLATE_VMX"

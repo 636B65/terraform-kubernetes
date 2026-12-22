@@ -2,7 +2,9 @@ locals {
   # Packages cloud-init installs on this platform in addition to extra_packages.
   platform_packages = ["qemu-guest-agent"]
 
-  vm_ids = { for i, name in sort(keys(local.vms)) : name => var.vm_id_start + i }
+  # Only used when a VM is created (see ignore_changes below): the counted IDs
+  # shift when a VM is added or removed.
+  vm_ids = { for i, name in sort(keys(local.vms)) : name => lookup(var.vm_ids, name, var.vm_id_start + i) }
 }
 
 # SHA256SUMS published next to the image, used when ubuntu_image_sha256 is not
@@ -179,7 +181,8 @@ resource "proxmox_virtual_environment_vm" "vm" {
   }
 
   lifecycle {
-    ignore_changes = [disk[0].file_id]
+    # A changed vm_id would replace the VM.
+    ignore_changes = [disk[0].file_id, vm_id]
 
     precondition {
       condition     = each.value.secondary_ip == null || var.secondary_bridge != null

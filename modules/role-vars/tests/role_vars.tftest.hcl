@@ -19,6 +19,7 @@ run "extra_vars_override" {
       kubernetes_ingress_enabled = true
       kubernetes_version         = "1.36.5"
       kubernetes_api_vip         = "10.0.0.10"
+      kubernetes_registry_image  = "docker.io/library/registry:3.0.0"
       kubernetes_addons_extra_values = {
         argocd = { redis = { image = { repository = "mirror.gcr.io/library/redis" } } }
       }
@@ -30,6 +31,7 @@ run "extra_vars_override" {
       kubernetes_argocd_enabled  = false
       kubernetes_ingress_enabled = true
       kubernetes_version         = "1.36.5"
+      kubernetes_registry_image  = "docker.io/library/registry:3.0.0"
       kubernetes_addons_extra_values = {
         argocd = { redis = { image = { repository = "mirror.gcr.io/library/redis" } } }
       }

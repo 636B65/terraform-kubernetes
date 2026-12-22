@@ -182,7 +182,7 @@ variable "ansible_role_source" {
 variable "ansible_role_version" {
   description = "Tag, branch or commit of ansible-role-kubernetes to use. Kept up to date by the track-ansible-role workflow."
   type        = string
-  default     = "v3.9.8"
+  default     = "v3.9.9"
 }
 
 variable "kubernetes_api_vip" {
@@ -409,9 +409,20 @@ variable "secondary_vlan_id" {
 }
 
 variable "vm_id_start" {
-  description = "First VM ID. The VMs get consecutive IDs starting here."
+  description = "First VM ID. New VMs get consecutive IDs from here, in name order. VMs that exist keep their ID."
   type        = number
   default     = 9101
+}
+
+variable "vm_ids" {
+  description = "IDs for new VMs by name, instead of the one counted from vm_id_start. Needed when you add a VM whose counted ID is taken, e.g. { \"kube-cp02\" = 9110 }."
+  type        = map(number)
+  default     = {}
+
+  validation {
+    condition     = length(distinct(values(var.vm_ids))) == length(var.vm_ids)
+    error_message = "Two VMs in vm_ids have the same ID."
+  }
 }
 
 variable "cpu_type" {

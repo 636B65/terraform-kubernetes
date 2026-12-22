@@ -161,6 +161,10 @@ OpenTofu downloads `ubuntu-26.04-server-cloudimg-amd64.img` to the node
 (`image_datastore`) and creates the VMs with IDs starting at `vm_id_start`
 (9101–9106). `qemu-guest-agent` is installed automatically so Proxmox shows the IPs.
 
+VMs keep their ID when you add or remove others. The ID of a new VM is
+`vm_id_start` plus its place in the sorted names, which another VM may already
+have; give it a free one then: `vm_ids = { "kube-cp04" = 9110 }`.
+
 ## vCenter
 
 First create a template from the Ubuntu cloud image OVA (once), e.g. with `govc`:
@@ -350,7 +354,7 @@ ansible_extra_vars              = { kubernetes_observability_enabled = true }
 | `run_ansible`                     | Run the role after the VMs are created                   | `false`       |
 | `ansible_ssh_private_key_file`    | SSH key for Ansible; `null` uses normal SSH key lookup in key-only mode, or `vm_password` (needs `sshpass`) in password mode | `null` |
 | `ansible_role_source`             | Git URL of the role                                      | GitHub repo   |
-| `ansible_role_version`            | Tag, branch or commit of the role                        | `v3.9.8`      |
+| `ansible_role_version`            | Tag, branch or commit of the role                        | `v3.9.9`      |
 | `kubernetes_api_vip`              | Kubernetes API virtual IP (required with `run_ansible`)  | `null`        |
 | `kubernetes_keepalived_auth_pass` | Keepalived password, max 8 characters (required with `run_ansible`) | `null` |
 | `ansible_extra_vars`              | Extra role variables                                     | `{}`          |
@@ -594,7 +598,8 @@ With `offline = true`:
   update` only uses the bundle's local repository. With `apt_mirror` set, the
   sources point at the mirror instead and packages are installed from it.
 - [`ansible/site.yml`](ansible/site.yml) unpacks `offline_bundle` into
-  `/opt/kubernetes-offline` on every node (skipped when it is already there),
+  `/opt/kubernetes-offline` on every node (skipped when the node already has
+  that bundle),
   then runs the role with `kubernetes_offline_mode: true`, which installs
   packages from the bundle and imports the images into containerd.
 

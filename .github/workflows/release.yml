@@ -89,13 +89,16 @@ jobs:
       - name: Test cloud-init completion guard
         run: ansible-playbook -i localhost, tests/cloud-init-status.yml
 
+      - name: Test unpacking a new offline bundle
+        run: tests/offline-bundle.sh
+
   test:
-    name: Test ${{ matrix.module }} (${{ matrix.tool }})
+    name: Test ${{ matrix.dir }} (${{ matrix.tool }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        module: [cloud-init, ansible, role-vars]
+        dir: [modules/cloud-init, modules/ansible, modules/role-vars, proxmox]
         tool: [terraform, tofu]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -111,11 +114,11 @@ jobs:
           tofu_version: "~1.13.0" # newest published 1.13 patch
 
       - name: init
-        working-directory: modules/${{ matrix.module }}
+        working-directory: ${{ matrix.dir }}
         run: ${{ matrix.tool }} init -backend=false -input=false
 
       - name: test
-        working-directory: modules/${{ matrix.module }}
+        working-directory: ${{ matrix.dir }}
         run: ${{ matrix.tool }} test
 
   workstation:
@@ -144,6 +147,26 @@ jobs:
         env:
           TOOL: ${{ matrix.tool }}
         run: tests/workstation/run.sh
+
+  virtualbox:
+    name: VirtualBox script (fake VBoxManage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Image download, create, destroy
+        run: tests/virtualbox/run.sh
+
+  windows:
+    name: PowerShell scripts (fake VBoxManage and vmrun)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # OpenTofu starts the scripts with Windows PowerShell, not pwsh.
+      - name: Create, destroy and failed creates
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows\vm-scripts.ps1
 
   lint:
     name: Lint (pre-commit, tflint) and security scan
@@ -181,7 +204,7 @@ jobs:
 
   release:
     name: Tag and create release
-    needs: [validate, ansible, test, workstation, lint]
+    needs: [validate, ansible, test, workstation, virtualbox, windows, lint]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

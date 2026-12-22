@@ -45,6 +45,18 @@ plan: the user-data change can replace existing Workstation and VirtualBox VMs.
 For guests that are not recreated, update SSH settings on the guest separately.
 Rotate previously stored passwords and handle old state backups securely.
 
+## 0.14.3 → 0.15.0
+
+- The rendered cloud-init and the inventory are unchanged, and no VM is replaced.
+- **Proxmox:** upgrade before you add or remove a VM. Older versions replace the VMs
+  that come after it in name order. Existing VMs keep their ID from now on; if a new
+  VM's counted ID is taken, give it another one in `vm_ids`. After a deployment has
+  had VMs added or removed, set `vm_ids` for a VM you recreate as well.
+- With `run_ansible = true`, `apply` runs the playbook again (new role version
+  v3.9.9 and a changed `site.yml`). It does not change a cluster that is up to date.
+- Offline: build the kit again. The first run unpacks the bundle on every node once
+  more, because older versions did not record which bundle a node has.
+
 ## 0.14.2 → 0.14.3
 
 The role default moves to v3.9.8. Update any explicit role pin in your

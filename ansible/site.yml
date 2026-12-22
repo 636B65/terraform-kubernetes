@@ -32,11 +32,34 @@
             state: directory
             mode: "0755"
 
-        - name: Unpack the bundle (skipped when it is already there)
+        - name: Read the checksum of the bundle
+          ansible.builtin.stat:
+            path: "{{ offline_bundle }}"
+            checksum_algorithm: sha256
+          register: offline_bundle_file
+          delegate_to: localhost
+          become: false
+          run_once: true
+
+        - name: Read which bundle this node has
+          ansible.builtin.command:
+            argv: [cat, "{{ offline_dir }}/.bundle.sha256"]
+          register: offline_unpacked
+          changed_when: false
+          failed_when: false
+          check_mode: false
+
+        - name: Unpack the bundle (skipped when this node already has it)
           ansible.builtin.unarchive:
             src: "{{ offline_bundle }}"
             dest: "{{ offline_dir }}"
-            creates: "{{ offline_dir }}/VERSIONS"
+          when: offline_unpacked.stdout != offline_bundle_file.stat.checksum
+
+        - name: Remember which bundle was unpacked
+          ansible.builtin.copy:
+            content: "{{ offline_bundle_file.stat.checksum }}"
+            dest: "{{ offline_dir }}/.bundle.sha256"
+            mode: "0644"
 
 - name: Install Kubernetes cluster
   hosts: k8s_control_plane:k8s_workers

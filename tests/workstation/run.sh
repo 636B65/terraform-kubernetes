@@ -30,7 +30,8 @@ echo "vmrun \$*" >> "$log"
 case "\$3" in
   clone) mkdir -p "\$(dirname "\$5")"; cp "\$4" "\$5"; touch "\$(dirname "\$5")/disk1.vmdk" ;;
   deleteVM) rm -rf "\$(dirname "\$4")" ;;
-  start|stop) ;;
+  start) [[ ! -e "$work/fail-start" ]] || exit 1 ;;
+  stop) ;;
   *) echo "unexpected vmrun call" >&2; exit 1 ;;
 esac
 SH
@@ -107,6 +108,15 @@ echo "== apply again uses the existing template"
 "$tool" apply -auto-approve -input=false -no-color >/dev/null
 [[ "$(grep -c '^ovftool' "$log")" == 1 ]] || fail "ovftool ran again for an existing template"
 "$tool" destroy -auto-approve -input=false -no-color >/dev/null
+
+echo "== a failed create leaves no VM behind, so the next apply works"
+touch "$work/fail-start"
+if "$tool" apply -auto-approve -input=false -no-color >/dev/null 2>&1; then fail "apply succeeded without a started VM"; fi
+[[ ! -e "$work/vms/ws-cp01" && ! -e "$work/vms/ws-wl01" ]] || fail "unfinished VMs remain"
+rm "$work/fail-start"
+"$tool" apply -auto-approve -input=false -no-color >/dev/null || fail "apply after a failed create"
+"$tool" destroy -auto-approve -input=false -no-color >/dev/null
+
 echo "== a missing disk warns but still starts the VM"
 printf '%s\n' 'displayName = "no-disk"' > "$work/empty.vmx"
 VMRUN="$bin/vmrun" VDISKMANAGER="$bin/vmware-vdiskmanager" TEMPLATE_VMX="$work/empty.vmx" \

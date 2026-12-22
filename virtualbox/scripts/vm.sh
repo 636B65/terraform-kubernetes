@@ -41,14 +41,15 @@ make_iso() { # make_iso <dir> <iso>
   fi
 }
 
-# Checks $OVA against OVA_SHA256, or against the SHA256SUMS next to the URL it
-# was downloaded from. A local file without OVA_SHA256 is not verified.
-verify_ova() {
+# Checks a file against OVA_SHA256, or against the SHA256SUMS next to the URL it
+# was downloaded from. A local file without OVA_SHA256 is not verified. Returns
+# 1 when the file does not match, and exits when there is nothing to compare with.
+verify_ova() { # verify_ova <file>
   [[ "${VERIFY_SHA256:-1}" == 1 ]] || return 0
-  local expected="${OVA_SHA256:-}" actual
+  local file="$1" expected="${OVA_SHA256:-}" actual
   if [[ -z "$expected" ]]; then
     if [[ ! "$OVA_SOURCE" =~ ^https?:// ]]; then
-      echo "Note: $OVA is not verified; set ubuntu_image_sha256 to verify a local file."
+      echo "Note: $file is not verified; set ubuntu_image_sha256 to verify a local file."
       return 0
     fi
     expected="$(curl -fsSL --retry 3 "${OVA_SOURCE%/*}/SHA256SUMS" \
@@ -59,15 +60,15 @@ verify_ova() {
     fi
   fi
   if command -v sha256sum >/dev/null; then
-    actual="$(sha256sum "$OVA" | awk '{ print $1 }')"
+    actual="$(sha256sum "$file" | awk '{ print $1 }')"
   else
-    actual="$(shasum -a 256 "$OVA" | awk '{ print $1 }')"
+    actual="$(shasum -a 256 "$file" | awk '{ print $1 }')"
   fi
   if [[ "$(tr '[:upper:]' '[:lower:]' <<<"$expected")" != "$actual" ]]; then
-    echo "Error: SHA256 of $OVA is $actual, expected $expected." >&2
-    exit 1
+    echo "SHA256 of $file is $actual, expected $expected." >&2
+    return 1
   fi
-  echo "Verified SHA256 of $OVA"
+  echo "Verified SHA256 of $file"
 }
 
 case "$action" in
@@ -76,17 +77,24 @@ case "$action" in
     if [[ "$OVA_SOURCE" =~ ^https?:// ]]; then
       if [[ -s "$OVA" ]]; then
         echo "Using downloaded $OVA"
-      else
-        mkdir -p "$(dirname "$OVA")"
-        echo "Downloading $OVA_SOURCE"
-        curl -fL --retry 3 -o "$OVA.part" "$OVA_SOURCE"
-        mv "$OVA.part" "$OVA"
+        if verify_ova "$OVA"; then exit 0; fi
+        echo "Downloading it again: it is damaged or from another ubuntu_ova URL."
       fi
+      mkdir -p "$(dirname "$OVA")"
+      echo "Downloading $OVA_SOURCE"
+      curl -fL --retry 3 -o "$OVA.part" "$OVA_SOURCE"
+      if ! verify_ova "$OVA.part"; then
+        rm -f "$OVA.part"
+        echo "Error: the download does not match its checksum." >&2
+        exit 1
+      fi
+      mv "$OVA.part" "$OVA"
     elif [[ ! -s "$OVA" ]]; then
       echo "Error: $OVA not found." >&2
       exit 1
+    else
+      verify_ova "$OVA"
     fi
-    verify_ova
     ;;
 
   create)
@@ -97,6 +105,9 @@ case "$action" in
       echo "Error: a VirtualBox VM named $VM_NAME already exists." >&2
       exit 1
     fi
+    # OpenTofu does not run destroy for a VM whose create failed, and the next
+    # apply would stop at the half-made VM above.
+    trap 'if (($?)); then echo "[$VM_NAME] Failed; removing the unfinished VM" >&2; bash "$0" destroy >&2 || true; fi' EXIT
 
     seed="$WORK_DIR/$VM_NAME"
     rm -rf "$seed"

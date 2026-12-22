@@ -6,6 +6,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-23
+
+### Added
+
+- Proxmox: `vm_ids` sets the ID of single VMs, for a new VM whose counted ID is taken.
+
+### Fixed
+
+- **Proxmox: adding or removing a VM no longer replaces other VMs.** The IDs are
+  counted in name order, so a new `kube-cp04` shifted every worker's ID, and the
+  provider destroys and recreates a VM whose ID changes. Existing VMs now keep theirs.
+- Offline: a rebuilt `offline_bundle` is unpacked on existing nodes. It was skipped
+  when any bundle was there, so an offline upgrade never got its packages and images.
+  `upgrade.yml` imports the new images on every node before it upgrades the first.
+- VirtualBox and Workstation: when creating a VM fails halfway, the unfinished VM is
+  removed. Before, every later `apply` stopped because it already existed.
+- VirtualBox on Windows: `create` no longer fails on VBoxManage's message that the VM
+  does not exist yet.
+- VirtualBox: a downloaded image that is damaged or from another `ubuntu_ova` URL is
+  downloaded again, and a bad download is not kept.
+- `kubernetes_registry_image` in `ansible_extra_vars` reaches the offline bundle build.
+
+### Changed
+
+- Pin [Ansible role v3.9.9](https://github.com/636B65/ansible-role-kubernetes/releases/tag/v3.9.9),
+  which fixes offline upgrades, node removal while the API server is down, and new
+  controllers in a cluster on an older release. Kubernetes and Cilium stay the same.
+
 ## [0.14.3] - 2026-12-19
 
 ### Changed

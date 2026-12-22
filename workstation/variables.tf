@@ -182,7 +182,7 @@ variable "ansible_role_source" {
 variable "ansible_role_version" {
   description = "Tag, branch or commit of ansible-role-kubernetes to use. Kept up to date by the track-ansible-role workflow."
   type        = string
-  default     = "v3.9.8"
+  default     = "v3.9.9"
 }
 
 variable "kubernetes_api_vip" {

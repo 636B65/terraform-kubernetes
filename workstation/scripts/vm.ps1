@@ -28,6 +28,16 @@ function Set-Vmx {
     [System.IO.File]::WriteAllLines($vmx, [string[]]$lines)
 }
 
+function Remove-Vm {
+    if (-not (Test-Path -LiteralPath $vmx)) {
+        Write-Host "$vmx does not exist, nothing to delete."
+        return
+    }
+    Invoke-Tool $vmrun @('-T', 'ws', 'stop', $vmx, 'hard') -IgnoreError
+    Invoke-Tool $vmrun @('-T', 'ws', 'deleteVM', $vmx)
+    Remove-Item -LiteralPath (Split-Path -Parent $vmx) -Force -ErrorAction SilentlyContinue
+}
+
 switch ($Action) {
     'template' {
         $template = $env:TEMPLATE_VMX
@@ -52,63 +62,65 @@ switch ($Action) {
 
     'create' {
         if (Test-Path -LiteralPath $vmx) { throw "$vmx already exists." }
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $vmx) | Out-Null
 
-        Write-Host "[$env:VM_NAME] Cloning $env:TEMPLATE_VMX"
-        Invoke-Tool $vmrun @('-T', 'ws', 'clone', $env:TEMPLATE_VMX, $vmx, 'full', "-cloneName=$env:VM_NAME")
+        try {
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $vmx) | Out-Null
 
-        Write-Host "[$env:VM_NAME] Setting CPU=$env:CPU, memory=$($env:MEMORY_MB)MB and cloud-init guestinfo"
-        Set-Vmx 'numvcpus' $env:CPU
-        Set-Vmx 'cpuid.coresPerSocket' '1'
-        Set-Vmx 'memsize' $env:MEMORY_MB
-        Set-Vmx 'guestinfo.metadata' $env:METADATA_B64
-        Set-Vmx 'guestinfo.metadata.encoding' 'base64'
-        Set-Vmx 'guestinfo.userdata' $env:USERDATA_B64
-        Set-Vmx 'guestinfo.userdata.encoding' 'base64'
+            Write-Host "[$env:VM_NAME] Cloning $env:TEMPLATE_VMX"
+            Invoke-Tool $vmrun @('-T', 'ws', 'clone', $env:TEMPLATE_VMX, $vmx, 'full', "-cloneName=$env:VM_NAME")
 
-        # Fixed MACs (so the guest can tell two NICs apart) and the second NIC.
-        if ($env:MAC1) {
-            Set-Vmx 'ethernet0.addressType' 'static'
-            Set-Vmx 'ethernet0.address' $env:MAC1
-        }
-        if ($env:SECONDARY_VNET) {
-            Write-Host "[$env:VM_NAME] Adding a second NIC on $env:SECONDARY_VNET"
-            Set-Vmx 'ethernet1.present' 'TRUE'
-            Set-Vmx 'ethernet1.connectionType' 'custom'
-            Set-Vmx 'ethernet1.vnet' $env:SECONDARY_VNET
-            Set-Vmx 'ethernet1.virtualDev' 'vmxnet3'
-            Set-Vmx 'ethernet1.addressType' 'static'
-            Set-Vmx 'ethernet1.address' $env:MAC2
-        }
+            Write-Host "[$env:VM_NAME] Setting CPU=$env:CPU, memory=$($env:MEMORY_MB)MB and cloud-init guestinfo"
+            Set-Vmx 'numvcpus' $env:CPU
+            Set-Vmx 'cpuid.coresPerSocket' '1'
+            Set-Vmx 'memsize' $env:MEMORY_MB
+            Set-Vmx 'guestinfo.metadata' $env:METADATA_B64
+            Set-Vmx 'guestinfo.metadata.encoding' 'base64'
+            Set-Vmx 'guestinfo.userdata' $env:USERDATA_B64
+            Set-Vmx 'guestinfo.userdata.encoding' 'base64'
 
-        $diskLine = Get-Content -LiteralPath $vmx |
-            Where-Object { $_ -match '^(scsi|sata|nvme|ide)\d+:0\.fileName\s*=\s*"(.+\.vmdk)"' } |
-            Select-Object -First 1
-        if ($diskLine -and $diskLine -match '"(.+)"') {
-            $disk = $Matches[1]
-            if (-not [System.IO.Path]::IsPathRooted($disk)) { $disk = Join-Path (Split-Path -Parent $vmx) $disk }
-            Write-Host "[$env:VM_NAME] Expanding disk to $($env:DISK_GB)GB"
-            try {
-                Invoke-Tool $env:VDISKMANAGER @('-x', "$($env:DISK_GB)GB", $disk)
-            } catch {
-                Write-Warning "[$env:VM_NAME] Could not expand the disk (is it already larger?): $_"
+            # Fixed MACs (so the guest can tell two NICs apart) and the second NIC.
+            if ($env:MAC1) {
+                Set-Vmx 'ethernet0.addressType' 'static'
+                Set-Vmx 'ethernet0.address' $env:MAC1
             }
-        } else {
-            Write-Warning "[$env:VM_NAME] No disk found in $vmx"
-        }
+            if ($env:SECONDARY_VNET) {
+                Write-Host "[$env:VM_NAME] Adding a second NIC on $env:SECONDARY_VNET"
+                Set-Vmx 'ethernet1.present' 'TRUE'
+                Set-Vmx 'ethernet1.connectionType' 'custom'
+                Set-Vmx 'ethernet1.vnet' $env:SECONDARY_VNET
+                Set-Vmx 'ethernet1.virtualDev' 'vmxnet3'
+                Set-Vmx 'ethernet1.addressType' 'static'
+                Set-Vmx 'ethernet1.address' $env:MAC2
+            }
 
-        Write-Host "[$env:VM_NAME] Starting"
-        $mode = if ($env:START_MODE) { $env:START_MODE } else { 'nogui' }
-        Invoke-Tool $vmrun @('-T', 'ws', 'start', $vmx, $mode)
+            $diskLine = Get-Content -LiteralPath $vmx |
+                Where-Object { $_ -match '^(scsi|sata|nvme|ide)\d+:0\.fileName\s*=\s*"(.+\.vmdk)"' } |
+                Select-Object -First 1
+            if ($diskLine -and $diskLine -match '"(.+)"') {
+                $disk = $Matches[1]
+                if (-not [System.IO.Path]::IsPathRooted($disk)) { $disk = Join-Path (Split-Path -Parent $vmx) $disk }
+                Write-Host "[$env:VM_NAME] Expanding disk to $($env:DISK_GB)GB"
+                try {
+                    Invoke-Tool $env:VDISKMANAGER @('-x', "$($env:DISK_GB)GB", $disk)
+                } catch {
+                    Write-Warning "[$env:VM_NAME] Could not expand the disk (is it already larger?): $_"
+                }
+            } else {
+                Write-Warning "[$env:VM_NAME] No disk found in $vmx"
+            }
+
+            Write-Host "[$env:VM_NAME] Starting"
+            $mode = if ($env:START_MODE) { $env:START_MODE } else { 'nogui' }
+            Invoke-Tool $vmrun @('-T', 'ws', 'start', $vmx, $mode)
+        } catch {
+            # OpenTofu does not run destroy for a VM whose create failed, and the
+            # next apply would stop at the half-made VM above.
+            $failure = $_
+            Write-Warning "[$env:VM_NAME] Failed; removing the unfinished VM"
+            try { Remove-Vm } catch { Write-Warning "$_" }
+            throw $failure
+        }
     }
 
-    'destroy' {
-        if (-not (Test-Path -LiteralPath $vmx)) {
-            Write-Host "$vmx does not exist, nothing to delete."
-            exit 0
-        }
-        Invoke-Tool $vmrun @('-T', 'ws', 'stop', $vmx, 'hard') -IgnoreError
-        Invoke-Tool $vmrun @('-T', 'ws', 'deleteVM', $vmx)
-        Remove-Item -LiteralPath (Split-Path -Parent $vmx) -Force -ErrorAction SilentlyContinue
-    }
+    'destroy' { Remove-Vm }
 }
