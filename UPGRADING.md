@@ -45,6 +45,15 @@ plan: the user-data change can replace existing Workstation and VirtualBox VMs.
 For guests that are not recreated, update SSH settings on the guest separately.
 Rotate previously stored passwords and handle old state backups securely.
 
+## 0.15.0 → 0.15.1
+
+- No VM is replaced. With `run_ansible = true`, `apply` runs the playbook again and
+  updates the installed components, Longhorn included. Check that every Longhorn
+  volume is healthy first.
+- Read the [role release notes](https://github.com/636B65/ansible-role-kubernetes/releases/tag/v3.10.0)
+  if you use cert-manager or Longhorn V2 volumes.
+- Offline: build the kit again.
+
 ## 0.14.3 → 0.15.0
 
 - The rendered cloud-init and the inventory are unchanged, and no VM is replaced.

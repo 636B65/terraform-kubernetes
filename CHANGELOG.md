@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-23
+
+### Changed
+
+- Pin [Ansible role v3.10.0](https://github.com/636B65/ansible-role-kubernetes/releases/tag/v3.10.0),
+  which updates Longhorn to 1.13.1, metrics-server to 0.9.2, cert-manager to 1.22.0,
+  and the kube-prometheus-stack, Traefik and Velero charts. Kubernetes and Cilium stay
+  the same. See [UPGRADING.md](UPGRADING.md) if you use cert-manager or Longhorn.
+
 ## [0.15.0] - 2026-12-23
 
 ### Added
