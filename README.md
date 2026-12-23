@@ -597,6 +597,8 @@ With `offline = true`:
   (`ubuntu.sources` is renamed to `ubuntu.sources.disabled`), so `apt-get
   update` only uses the bundle's local repository. With `apt_mirror` set, the
   sources point at the mirror instead and packages are installed from it.
+- With `run_ansible = true`, the archive must exist at plan time. Its SHA-256
+  checksum triggers Ansible when you replace the file at the same path.
 - [`ansible/site.yml`](ansible/site.yml) unpacks `offline_bundle` into
   `/opt/kubernetes-offline` on every node (skipped when the node already has
   that bundle),

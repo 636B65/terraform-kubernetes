@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-23
+
+### Fixed
+
+- Re-run the Ansible playbook when an offline archive is rebuilt at the same
+  path. The first offline apply after this update records the archive checksum
+  and runs the playbook once. No VMs are replaced by this change.
+
 ## [0.15.1] - 2026-12-23
 
 ### Changed

@@ -154,7 +154,12 @@ run "offline_install" {
   variables {
     run            = true
     offline        = true
-    offline_bundle = "/kits/kubernetes-offline.tar"
+    offline_bundle = "tests/bundle.txt"
+  }
+
+  assert {
+    condition     = contains(terraform_data.playbook[0].triggers_replace, filesha256("tests/bundle.txt"))
+    error_message = "Rebuilding the bundle in place must trigger Ansible."
   }
 
   assert {
@@ -163,7 +168,7 @@ run "offline_install" {
   }
 
   assert {
-    condition     = yamldecode(local_sensitive_file.inventory.content).all.vars.offline_bundle == "/kits/kubernetes-offline.tar"
+    condition     = yamldecode(local_sensitive_file.inventory.content).all.vars.offline_bundle == abspath("tests/bundle.txt")
     error_message = "Bundle path missing."
   }
 
@@ -226,7 +231,7 @@ run "stage_while_offline_fails" {
   variables {
     run            = true
     offline        = true
-    offline_bundle = "/kits/kubernetes-offline.tar"
+    offline_bundle = "tests/bundle.txt"
     stage_bundle   = true
   }
 

@@ -99,12 +99,12 @@ resource "local_file" "requirements" {
 resource "terraform_data" "playbook" {
   count = var.run ? 1 : 0
 
-  # Runs again when the inventory, role version or playbook changes.
-  triggers_replace = [
-    sha256(local.inventory),
-    sha256(local.requirements),
-    filesha256(local.playbook),
-  ]
+  # A rebuilt offline bundle can have the same path. Online staging writes
+  # its bundle later, so only hash an input archive during offline installs.
+  triggers_replace = concat(
+    [sha256(local.inventory), sha256(local.requirements), filesha256(local.playbook)],
+    var.offline && var.offline_bundle != null ? [filesha256(pathexpand(var.offline_bundle))] : [],
+  )
 
   provisioner "local-exec" {
     working_dir = local.out
