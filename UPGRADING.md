@@ -45,6 +45,13 @@ plan: the user-data change can replace existing Workstation and VirtualBox VMs.
 For guests that are not recreated, update SSH settings on the guest separately.
 Rotate previously stored passwords and handle old state backups securely.
 
+## 0.15.2 → 0.15.3
+
+- Proxmox provider 0.127.0 replaces a managed file when its source file
+  changes. Check the plan for file replacements and disk changes before applying.
+- The new default role updates four add-on charts. Rebuild offline kits
+  before using the new role.
+
 ## 0.15.0 → 0.15.1
 
 - No VM is replaced. With `run_ansible = true`, `apply` runs the playbook again and

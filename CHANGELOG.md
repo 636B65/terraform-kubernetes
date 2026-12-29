@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-29
+
+### Changed
+
+- Pin the Proxmox provider to [0.127.0](https://github.com/bpg/terraform-provider-proxmox/releases/tag/v0.127.0)
+  and refresh its lock file.
+- Use [ansible-role-kubernetes v3.10.1](https://github.com/636B65/ansible-role-kubernetes/releases/tag/v3.10.1)
+  on all six platforms. This updates the Argo CD, Headlamp, kube-prometheus-stack
+  and Traefik charts. The Kubernetes and Cilium defaults stay unchanged.
+
 ## [0.15.2] - 2026-12-23
 
 ### Fixed
